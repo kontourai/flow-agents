@@ -2,6 +2,16 @@ import * as fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs, flagList, flagString } from "../lib/args.js";
+import type {
+  ClassifiedWorkItem,
+  WorkItemDependencyImpact,
+  WorkItemListOptions,
+  WorkItemReadiness,
+  WorkItemReadinessReason,
+  WorkItemRevisionFreshness,
+  WorkItemSelectionSettings,
+} from "./provider-interfaces.js";
+import type { WorkItem } from "../lib/work-item-vocabulary.js";
 
 const FLOW_ARTIFACT_PATTERN = /(?<path>\.kontourai\/flow-agents\/[^\s`'")]+)/g;
 const GITHUB_ISSUE_PATTERN = /(?:(?<owner>[A-Za-z0-9_.-]+)\/(?<repo>[A-Za-z0-9_.-]+))?#(?<number>\d+)/g;
@@ -72,10 +82,13 @@ function names(values: unknown): string[] {
   return Array.isArray(values) ? values.flatMap((item) => typeof item === "object" && item !== null && typeof (item as Record<string, unknown>).name === "string" ? [(item as Record<string, string>).name] : []) : [];
 }
 
-function statusKey(value: unknown): string | null {
+export function statusKey(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const key = value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-  return ({ open: "todo", todo: "todo", to_do: "todo", ready: "ready", doing: "in_progress", in_progress: "in_progress", blocked: "blocked", review: "review", verification: "verification", done: "done", closed: "done" } as Record<string, string>)[key] ?? key;
+  const aliases: Record<string, string> = {
+    open: "todo", to_do: "todo", doing: "in_progress", in_review: "review", closed: "done",
+  };
+  return Object.hasOwn(aliases, key) ? aliases[key] : key;
 }
 
 function normalizedText(value: unknown): string | null {
@@ -89,7 +102,7 @@ function repoKey(owner: unknown, repo: unknown, number: unknown): string | null 
     : null;
 }
 
-function configuredRepos(settings: Record<string, unknown>): RepoRef[] {
+export function configuredRepos(settings: Record<string, unknown>): RepoRef[] {
   const workProvider = settings.work_item_provider as Record<string, unknown>;
   const boardProvider = (settings.board_provider ?? {}) as Record<string, unknown>;
   const workRepo = workProvider.repo as Record<string, string>;
@@ -104,6 +117,42 @@ function configuredRepos(settings: Record<string, unknown>): RepoRef[] {
     return owner && name ? [{ owner, name }] : [];
   });
   return repos.length ? repos : [{ owner: workRepo.owner, name: workRepo.name }];
+}
+
+/** A swap removes the exact status:<value> it observed. Never resolve
+ * competing labels by order or replace a provider's spelling with an alias. */
+export function githubLabelStatus(labels: string[]): string | null {
+  const matches = labels.filter((label) => /^status:/i.test(label));
+  if (matches.length === 0) return null;
+  return matches.length === 1 && matches[0].length > 7 ? matches[0].slice(7).toLowerCase() : "ambiguous";
+}
+
+function githubIssueStatus(issue: Record<string, unknown>, settings: Record<string, unknown>): string {
+  const policy = asRecord(settings.mutation_policy);
+  const target = policy?.status_transition_target;
+  const useLabels = target === "labels" || (!target && arrayValue(policy?.supported_operations).includes("status_transition"));
+  const state = String(issue.state).toUpperCase() === "CLOSED" ? "done" : "todo";
+  const label = githubLabelStatus(names(issue.labels));
+  if (useLabels) return label ?? state;
+  if (target === "board_status_field") return configuredProjectStatus(issue, settings) ?? state;
+  return statusKey(projectStatus(issue)) ?? label ?? state;
+}
+
+/** gh's issue list may omit project coordinates. A single such status is
+ * display data only. Multiple memberships must never be resolved by order. */
+function configuredProjectStatus(issue: Record<string, unknown>, settings: Record<string, unknown>): string | null {
+  const provider = asRecord(settings.board_provider);
+  const board = asRecord(provider?.board);
+  const owner = normalizedText(board?.owner ?? asRecord(provider?.repo)?.owner);
+  const items = arrayValue(issue.projectItems);
+  if (!items.length) return null;
+  const matches = items.filter((item) => {
+    const project = asRecord(asRecord(item)?.project);
+    if (!project) return items.length === 1;
+    return !!owner && normalizedText(asRecord(project.owner)?.login) === owner && project.number === board?.number;
+  });
+  if (matches.length !== 1) return "ambiguous";
+  return statusKey(asRecord(asRecord(matches[0])?.status)?.name);
 }
 
 function projectStatus(issue: Record<string, unknown>): string | null {
@@ -184,7 +233,7 @@ function materialFreshnessFiles(changedFiles: string[]): string[] {
   });
 }
 
-function freshnessBase(ctx: FreshnessContext, inputs: FreshnessInputs): Record<string, unknown> {
+function freshnessBase(ctx: FreshnessContext, inputs: FreshnessInputs) {
   return {
     planned_base_ref: ctx.plannedBaseRef,
     planned_base_sha: ctx.plannedBaseSha ?? null,
@@ -236,8 +285,8 @@ function freshnessContext(item: Record<string, unknown>, inputs: FreshnessInputs
 export const referenceAdapterFreshnessDiagnostics = ["not_verified", "fresh", "stale", "drifted"] as const;
 const [FRESHNESS_NOT_VERIFIED, FRESHNESS_FRESH, FRESHNESS_STALE, FRESHNESS_DRIFTED] = referenceAdapterFreshnessDiagnostics;
 
-function classifyRevisionFreshness(ctx: FreshnessContext, inputs: FreshnessInputs): { classification: (typeof referenceAdapterFreshnessDiagnostics)[number]; reasons: Record<string, unknown>[]; route_recommendation?: Record<string, unknown> } {
-  const reasons: Record<string, unknown>[] = [];
+function classifyRevisionFreshness(ctx: FreshnessContext, inputs: FreshnessInputs): { classification: (typeof referenceAdapterFreshnessDiagnostics)[number]; reasons: WorkItemReadinessReason[]; route_recommendation?: WorkItemRevisionFreshness["route_recommendation"] } {
+  const reasons: WorkItemReadinessReason[] = [];
   const materialFiles = materialFreshnessFiles(inputs.changedFiles);
 
   if (!ctx.plannedBaseSha) {
@@ -273,7 +322,7 @@ function classifyRevisionFreshness(ctx: FreshnessContext, inputs: FreshnessInput
   };
 }
 
-function revisionFreshness(item: Record<string, unknown>, inputs: FreshnessInputs): Record<string, unknown> {
+function revisionFreshness(item: Record<string, unknown>, inputs: FreshnessInputs): WorkItemRevisionFreshness {
   const ctx = freshnessContext(item, inputs);
   const result = classifyRevisionFreshness(ctx, inputs);
   return {
@@ -284,14 +333,13 @@ function revisionFreshness(item: Record<string, unknown>, inputs: FreshnessInput
   };
 }
 
-function applyFreshnessToReadiness(readiness: Record<string, unknown>, freshness: Record<string, unknown>): Record<string, unknown> {
-  const reasons = Array.isArray(freshness.reasons) ? freshness.reasons as Record<string, unknown>[] : [];
-  const reasonCodes = new Set(reasons.map((reason) => reason.code));
+function applyFreshnessToReadiness(readiness: WorkItemReadiness, freshness: WorkItemRevisionFreshness): WorkItemReadiness {
+  const reasonCodes = new Set(freshness.reasons.map((reason) => reason.code));
   if (readiness.classification === "ready" && freshness.classification === "stale") {
     return {
       classification: "stale",
       reasons: [
-        ...(Array.isArray(readiness.reasons) ? readiness.reasons : []),
+        ...readiness.reasons,
         { code: "revision_freshness_stale", message: "Revision freshness is stale; route this item back to idea-to-backlog before planning.", freshness },
       ],
     };
@@ -304,7 +352,7 @@ function applyFreshnessToReadiness(readiness: Record<string, unknown>, freshness
     return {
       classification: "blocked",
       reasons: [
-        ...(Array.isArray(readiness.reasons) ? readiness.reasons : []),
+        ...readiness.reasons,
         { code: "revision_freshness_not_verified", message: "Revision freshness is not verified; planning needs an explicit accepted gap.", freshness },
       ],
     };
@@ -385,7 +433,7 @@ function blockerResolvedStatus(ref: Record<string, unknown> | undefined, resolve
   return key ? resolved[key] ?? null : null;
 }
 
-function blockerImpactState(knownStatus: string | null): string {
+function blockerImpactState(knownStatus: string | null): WorkItemDependencyImpact["impact_state"] {
   if (["closed", "done", "merged", "satisfied"].includes(knownStatus ?? "")) return "resolved";
   return knownStatus ? "blocking" : "unknown";
 }
@@ -394,13 +442,13 @@ function isBlockerResolved(ref: Record<string, unknown> | undefined, resolved: R
   return blockerImpactState(blockerResolvedStatus(ref, resolved)) === "resolved";
 }
 
-function dependencyImpacts(item: Record<string, unknown>, resolved: Record<string, string>): Record<string, unknown>[] {
+function dependencyImpacts(item: Record<string, unknown>, resolved: Record<string, string>): WorkItemDependencyImpact[] {
   const current = item.source_provider as Record<string, unknown> | undefined;
   const currentOwner = typeof current?.owner === "string" ? current.owner : undefined;
   const currentRepo = typeof current?.repo === "string" ? current.repo : undefined;
   return (item.blockers as Record<string, unknown>[] ?? []).flatMap((blocker) => {
     const ref = blocker.ref as Record<string, unknown> | undefined;
-    if (!providerRefKey(ref)) return [];
+    if (!ref || !providerRefKey(ref)) return [];
     const knownStatus = blockerResolvedStatus(ref, resolved);
     return [{
       ref,
@@ -483,7 +531,7 @@ function normalize(issue: Record<string, unknown>, settings: Record<string, unkn
     id: `github:${owner}/${name}#${number}`,
     title: issue.title ?? `#${number}`,
     body,
-    status: statusKey(projectStatus(issue)) ?? (issue.state === "CLOSED" ? "done" : "todo"),
+    status: githubIssueStatus(issue, settings),
     labels: names(issue.labels),
     assignees: names(issue.assignees),
     milestone: issue.milestone,
@@ -657,7 +705,9 @@ function boardResult(settings: Record<string, unknown>, boardItems: BoardItem[],
     .map((issue) => ({
       id: `github:${issue.owner ?? repo.owner}/${issue.repo ?? repo.name}#${issue.number}`,
       title: issue.title,
-      status: statusKey(issue.state) ?? "todo",
+      status: asRecord(settings.mutation_policy)?.status_transition_target === "board_status_field"
+        ? statusKey(issue.state) ?? "todo"
+        : githubLabelStatus(issue.labels) ?? statusKey(issue.state) ?? "todo",
       labels: issue.labels,
       source_provider: { role: "WorkItemProvider", kind: workProvider.kind, owner: issue.owner ?? repo.owner, repo: issue.repo ?? repo.name, number: issue.number, url: issue.url, state: issue.state, node_id: issue.node_id ?? issue.id, capabilities: workProvider.capabilities ?? [] },
     }));
@@ -811,7 +861,7 @@ function liveBoardDoc(settings: Record<string, unknown>): Record<string, unknown
 export const workItemReadinessClassifications = ["ready", "blocked", "in_progress", "stale", "related-only"] as const;
 const [READINESS_READY, READINESS_BLOCKED, READINESS_IN_PROGRESS, READINESS_STALE, READINESS_RELATED_ONLY] = workItemReadinessClassifications;
 
-function classify(item: Record<string, unknown>, settings: Record<string, unknown>, resolved: Record<string, string>): Record<string, unknown> {
+function classify(item: Record<string, unknown>, settings: Record<string, unknown>, resolved: Record<string, string>): WorkItemReadiness {
   const selection = (settings.selection ?? {}) as Record<string, unknown>;
   const filters = (selection.filters ?? {}) as Record<string, unknown>;
   const wip = (selection.wip_policy ?? {}) as Record<string, unknown>;
@@ -841,6 +891,27 @@ function classify(item: Record<string, unknown>, settings: Record<string, unknow
   const body = String(item.body ?? "").toLowerCase();
   if (readyStatuses.includes(status) || (status === "todo" && body.includes("## scope") && body.includes("## acceptance criteria"))) return { classification: READINESS_READY, reasons: [{ code: "pickup_contract", message: "Item has scope, acceptance criteria, and no unresolved blockers." }] };
   return { classification: READINESS_STALE, reasons: [{ code: "insufficient_readiness", message: `Status ${JSON.stringify(status)} is not ready and no pickup contract was found.` }] };
+}
+
+function classificationFields(item: Record<string, unknown>, settings: Record<string, unknown>, inputs: FreshnessInputs, resolved: Record<string, string>) {
+  const freshness = revisionFreshness(item, inputs);
+  return {
+    dependency_impacts: dependencyImpacts(item, resolved),
+    revision_freshness: freshness,
+    readiness: applyFreshnessToReadiness(classify(item, settings, resolved), freshness),
+  };
+}
+
+/** Reuse the CLI's dependency and freshness checks after native normalization. */
+export function classifyWorkItem(item: WorkItem, selection: WorkItemSelectionSettings, options: WorkItemListOptions = {}): ClassifiedWorkItem {
+  const inputs = {
+    currentRef: options.currentRef,
+    currentSha: options.currentSha,
+    changedFiles: options.changedFiles ?? [],
+    commitsSince: options.commitsSince ?? {},
+    now: options.now ?? new Date(),
+  };
+  return { ...item, ...classificationFields({ ...item }, { selection }, inputs, options.resolvedRefs ?? {}) };
 }
 
 function resolveSettings(doc: Record<string, unknown>): Record<string, unknown> {
@@ -895,8 +966,7 @@ export function main(argv = process.argv.slice(2)): number {
   const resolved = Object.fromEntries(flagList(args.flags, "resolved-ref").map((item) => item.split("=", 2) as [string, string]));
   const items = (issues as Record<string, unknown>[]).map((issue) => {
     const item = normalize(issue, settings);
-    const freshness = revisionFreshness(item, freshnessInputs);
-    return { ...item, dependency_impacts: dependencyImpacts(item, resolved), revision_freshness: freshness, readiness: applyFreshnessToReadiness(classify(item, settings, resolved), freshness) };
+    return { ...item, ...classificationFields(item, settings, freshnessInputs, resolved) };
   });
   // A configured BoardProvider is the canonical readiness source (docs/decisions/backlog-readiness-source.md).
   // Reaching this issue-level listing path with a board configured is a bypass that must be loud, never silent.

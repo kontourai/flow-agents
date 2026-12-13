@@ -281,6 +281,22 @@ the policy above) and, for GitHub, which native surface a mutation targets:
 `mutation_policy`, no mutation capability is assumed; this keeps the addition additive to existing
 settings documents.
 
+## Exact observations in a host
+
+The package root exports `WorkItemObservation<Target>`. An observed result
+identifies the normalized item, its exact reference, the current mutation
+base, the native target and the supported operations. Other results are
+`missing`, `unsupported` and `unavailable`. A host must stop on those results
+and on a changed target. Display status can include a fallback that the
+native mutation base omits. Never use ready-queue membership as the base.
+
+`observeGithubWorkItem` resolves the configured surface. `createTrackerAdapters`
+provides scoped Linear team and Jira Cloud project readers, board projections,
+assignment checks and advisory renderers. Each host supplies authenticated
+transport for those services. `observeChange` independently checks a pull
+request's identity and merge facts. Its result conveys no publish, merge or
+workflow authority.
+
 ## Publish Change Shape
 
 `publish-change` is the provider-neutral step between clean local evidence and release readiness. It publishes the verified diff to a `ChangeProvider`, records the provider result, and collects provider checks without making any one provider's terms core workflow vocabulary.
@@ -418,7 +434,7 @@ GitHub is the first concrete mapping for this contract, not the generic vocabula
 | `id` | Repository-qualified issue number or node id. |
 | `title` | Issue title. |
 | `body` | Issue body. |
-| `status` | Issue state plus mapped project status when available. |
+| `status` | Read the configured Projects Status field or `status:<value>` label. Without an explicit surface, prefer a mapped project status, then the label, then issue state. |
 | `labels` / `tags` | Issue labels. |
 | `priority`, `size`, `risk` | Labels or GitHub Projects custom fields when present. |
 | `blockers` | Linked issues, task lists, project fields, or issue body references marked as blocked/blocking. |

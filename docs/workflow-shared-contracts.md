@@ -18,8 +18,16 @@ Shared contracts live in `context/contracts/`:
 - `verification-contract.md`
 - `delivery-contract.md`
 - `run-correlation-contract.md`
+- `work-item-contract.md`
 
 These files define the stable rules for artifacts, planning, execution, review, verification, delivery loops, run correlation, Goal Fit, and final acceptance. `standing-directives.md` is cross-cutting: it holds ratified owner directives that override default engineering conservatism, pointed to from the header of every other contract file so delegated agents receive it regardless of which phase contract they load.
+
+For a selected issue, follow the [work item contract](../context/contracts/work-item-contract.md#exact-observations-in-a-host).
+The ready queue answers which item to pick next. Before a status change,
+observe the selected item by its exact reference and compare the native
+target and current status with the ones the person reviewed. Stop if either
+changed or the provider cannot confirm them. The [adapter guide](work-item-adapters.md)
+shows how to read a specific issue and check whether a pull request merged.
 
 The durable resource shape for selected scope, workflow runs, run plans, status conditions, provider-backed Work Items, and sidecar compatibility direction is documented in the Kontour Resource Contract:
 https://github.com/kontourai/flow-agents/blob/main/docs/kontour-resource-contract.md

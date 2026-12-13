@@ -95,7 +95,7 @@ flowchart LR
   Skills[Flow Agents skills]
   Sidecars[Workflow artifacts<br/>and sidecars]
   RuntimeAdapters[Runtime adapters<br/>and export]
-  ProviderAdapters[Provider adapters<br/>GitHub, local files, future providers]
+  ProviderAdapters[Provider adapters<br/>GitHub, Linear, Jira Cloud and local files]
   Flow[Flow<br/>workflow semantics]
   Builder[Builder Kit<br/>build workflows]
   Veritas[Veritas<br/>governance evidence]
@@ -131,6 +131,15 @@ flowchart LR
 **Current state:** Builder Kit is the first proof point for extracting out-of-the-box behavior into normal Flow Kits. Veritas is consumed through the external **Veritas Governance Kit** at the root of the [`kontourai/veritas`](https://github.com/kontourai/veritas) repository. The kit wraps the standalone `veritas` CLI and gates its canonical trust bundle; Flow Agents remains the neutral kit host.
 
 **Future direction:** Flow Agents should support more runtime adapters, provider adapters, and Flow Kits without forcing all users to install Builder Kit, Veritas, Surface, or a specific hosted provider.
+
+### Tracker access in a host
+
+The [work item adapters](work-item-adapters.md) expose exact GitHub issue
+and PR reads from the package root. Linear and Jira Cloud adapters bind one
+team or project to a host transport. Provider code owns normalization,
+identity checks and transition resolution. The host selects the acting
+account, authorizes a write and records its outcome. These reads do not
+depend on a Builder run, and no observation can complete a publish gate.
 
 ## Artifact And Evidence Flow
 
