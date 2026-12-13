@@ -694,6 +694,28 @@ export type { ActorStruct, AssignmentClaimRecord, AssignmentStatus } from "./cli
 export { canonicalHolderActorKey } from "./cli/assignment-provider.js";
 export { createLocalFileAssignmentProvider, createLocalFileMutationProvider } from "./cli/local-file-provider-adapters.js";
 export { createGithubMutationRenderer } from "./cli/github-mutation-renderer.js";
+export type { GithubMutationTarget } from "./cli/work-item-mutation-provider.js";
+export type { GithubObservationRequest, GithubObservationReader } from "./cli/github-observation-reader.js";
+export { observeGithubWorkItem, type GithubWorkItemObservationInput, type WorkItemObservation } from "./cli/work-item-observation.js";
+export {
+  observeChange,
+  supportsChangeObservation,
+  type ChangeIdentity,
+  type ChangeObservation,
+  type ChangeObservationReader,
+} from "./cli/change-observation.js";
+export {
+  createTrackerAdapters,
+  trackerWorkItemRef,
+  type TrackerAdapters,
+  type TrackerMutationResult,
+  type TrackerPage,
+  type TrackerRequest,
+  type TrackerSearchOptions,
+  type TrackerSettings,
+  type TrackerTarget,
+  type TrackerTransport,
+} from "./cli/tracker-adapters.js";
 // The reference adapter's OWN runtime classification vocabularies (#777 review finding 5) — the
 // same arrays `WorkItemReadinessClassification`/`ReferenceAdapterFreshnessDiagnostic` derive their
 // types from, exported as values too so a consumer can validate an observed classification against

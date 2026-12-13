@@ -262,7 +262,7 @@ export interface WorkItemListOptions {
   resolvedRefs?: Record<string, string>;
 }
 
-export interface WorkItemProvider {
+export interface WorkItemProvider<Settings = EffectiveBacklogProviderSettings> {
   /**
    * List (or re-observe) issue-like work items with per-item readiness classification, computed
    * against the caller's selection settings — the contract's `WorkItemProvider` role.
@@ -280,7 +280,7 @@ export interface WorkItemProvider {
    * provider-specific (this interface's GitHub reference adapter is not the generic vocabulary).
    */
   list(
-    settings: EffectiveBacklogProviderSettings,
+    settings: Settings,
     rawIssues: unknown[],
     options?: WorkItemListOptions,
   ): WorkItemListResult | Promise<WorkItemListResult>;
@@ -313,7 +313,7 @@ export interface BoardReadResult {
   warnings: BoardProviderWarning[];
 }
 
-export interface BoardProvider {
+export interface BoardProvider<Settings = EffectiveBacklogProviderSettings> {
   /**
    * Read board membership and ordering: the ranked ready queue plus intake gaps (open work items
    * not yet triaged onto the board) — the contract's `BoardProvider` role. Implemented by:
@@ -332,7 +332,7 @@ export interface BoardProvider {
    * is supposed to describe faithfully.
    */
   readBoard(
-    settings: EffectiveBacklogProviderSettings,
+    settings: Settings,
     boardDoc: unknown,
   ): BoardReadResult | Promise<BoardReadResult>;
 }

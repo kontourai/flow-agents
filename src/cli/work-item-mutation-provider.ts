@@ -27,12 +27,14 @@ import { fileURLToPath } from "node:url";
 import { parseArgs, flagString } from "../lib/args.js";
 import { atomicWriteJson, isoNow, readJson } from "../lib/fs.js";
 import { withSubjectLock } from "./assignment-provider.js";
+import { workItemStatuses } from "../lib/work-item-vocabulary.js";
 import {
   WORK_ITEM_MUTATION_SCHEMA_VERSION,
   WorkItemMutationError,
   detectMutationConflict,
   parseObservedWorkItemState,
   parseWorkItemMutationRequest,
+  type WorkItemCanonicalStatus,
   type WorkItemMutationBase,
   type WorkItemMutationConflict,
   type WorkItemMutationFieldValue,
@@ -78,6 +80,8 @@ export interface GithubMutationProjectField {
   field_id: string;
   /** Required to render a `status_transition` against a single-select status field. */
   option_id?: string;
+  /** Exact lookups bind the selected option to its intended canonical status. */
+  to_status?: WorkItemCanonicalStatus;
 }
 
 export interface GithubMutationTarget {
@@ -138,11 +142,14 @@ export function parseGithubMutationTarget(value: unknown): GithubMutationTarget 
     const pf = requireObject(root.project_field, "target.project_field");
     const option_id = pf.option_id;
     if (option_id !== undefined && typeof option_id !== "string") invalidTarget("target.project_field.option_id must be a string when present");
+    const to_status = workItemStatuses.find((status) => status === pf.to_status);
+    if (pf.to_status !== undefined && (!to_status || !option_id)) invalidTarget("target.project_field.to_status requires a canonical status and option_id");
     project_field = {
       project_id: requireNonEmptyString(pf.project_id, "target.project_field.project_id"),
       item_id: requireNonEmptyString(pf.item_id, "target.project_field.item_id"),
       field_id: requireNonEmptyString(pf.field_id, "target.project_field.field_id"),
       ...(typeof option_id === "string" ? { option_id } : {}),
+      ...(to_status ? { to_status } : {}),
     };
   }
   return { repo: { owner, name }, number, ...(project_field ? { project_field } : {}) };
@@ -158,7 +165,7 @@ function commentIdempotencyMarker(idempotencyKey: string): string {
 
 /** The exact comment body an adapter renders/applies for a comment mutation: the idempotency
  * marker (if a key was supplied) prepended as its own line, then the caller's body verbatim. */
-function renderCommentBody(payload: { body: string; idempotency_key?: string }): string {
+export function renderCommentBody(payload: { body: string; idempotency_key?: string }): string {
   return payload.idempotency_key ? `${commentIdempotencyMarker(payload.idempotency_key)}\n${payload.body}` : payload.body;
 }
 
@@ -201,6 +208,12 @@ export function renderGithubMutation(request: WorkItemMutationRequest, observed:
       status: "rejected",
       reason: `target ${repoSlug(target.repo)}#${target.number} does not match request.work_item_ref ${ref.owner}/${ref.repo}#${ref.number} — refusing to render a mutation against a different work item`,
     };
+  }
+
+  const optionStatus = target.project_field?.to_status;
+  if (optionStatus !== undefined && request.operation !== "comment"
+    && (request.operation !== "status_transition" || request.payload.to_status !== optionStatus)) {
+    return { ...common, status: "rejected", reason: "The selected project option was resolved for a different status." };
   }
 
   if (request.operation !== "comment") {
