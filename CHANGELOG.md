@@ -1,5 +1,12 @@
 # Changelog
 
+## [11.3.0](https://github.com/kontourai/flow-agents/compare/v11.2.1...v11.3.0) (2026-12-13)
+
+
+### Features
+
+* observe tracker items and pull requests and add Linear and Jira adapters ([#1665](https://github.com/kontourai/flow-agents/issues/1665)) ([b0f0498](https://github.com/kontourai/flow-agents/commit/b0f0498773b23857af3060bc31b375a369b70033))
+
 ## [11.2.1](https://github.com/kontourai/flow-agents/compare/v11.2.0...v11.2.1) (2026-11-23)
 
 
