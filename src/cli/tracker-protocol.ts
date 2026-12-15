@@ -66,6 +66,27 @@ function linearWorkspace(body: JsonObject, workspace: string) {
   return data;
 }
 
+export async function readAccount(settings: TrackerSettings, transport: TrackerTransport, signal?: AbortSignal) {
+  if (settings.kind === "linear") {
+    const request = linearRequest(`query TrackerAccount {
+      organization { urlKey }
+      viewer { id name active app }
+    }`, {});
+    const data = linearWorkspace(record(await read(transport, request, signal)), settings.workspace);
+    const viewer = record(data.viewer);
+    if (viewer.active !== true || viewer.app !== false) throw new Error("Expected an active person.");
+    return { id: requiredText(viewer.id), name: requiredText(viewer.name) };
+  }
+  const base = jiraBase(settings.site);
+  const user = record(await read(transport, { method: "GET", url: `${base}/myself` }, signal));
+  const id = requiredText(user.accountId);
+  const self = new URL(requiredText(user.self));
+  if (user.active !== true || user.accountType !== "atlassian" || self.origin + self.pathname !== `${base}/user` ||
+      self.username || self.password || self.hash || self.searchParams.getAll("accountId").length !== 1 ||
+      self.searchParams.get("accountId") !== id) throw new Error("Unexpected Jira account.");
+  return { id, name: requiredText(user.displayName) };
+}
+
 export async function readIssue(
   settings: TrackerSettings, key: string, transport: TrackerTransport, signal?: AbortSignal,
 ): Promise<JsonObject | null> {
@@ -145,7 +166,7 @@ export function renderRequest(
   if (request.operation === "comment") {
     const body = renderCommentBody(request.payload);
     if (settings.kind === "linear") {
-      return linearRequest("mutation TrackerComment($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { id } } }",
+      return linearRequest("mutation TrackerComment($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { id issue { id } } } }",
         { input: { issueId: id, body } });
     }
     const content = body.split(/\r\n?|\n/).map((text) => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }));

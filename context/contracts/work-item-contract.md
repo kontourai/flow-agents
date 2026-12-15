@@ -293,7 +293,12 @@ native mutation base omits. Never use ready-queue membership as the base.
 `observeGithubWorkItem` resolves the configured surface. `createTrackerAdapters`
 provides scoped Linear team and Jira Cloud project readers, board projections,
 assignment checks and advisory renderers. Each host supplies authenticated
-transport for those services. `observeChange` independently checks a pull
+transport for those services. `observeTrackerAccount` identifies an active
+person within the configured Linear workspace or Jira site. The host checks
+that identity against its grant and executes each approved request itself.
+`classifyTrackerMutation` distinguishes confirmed success, explicit rejection
+and an ambiguous result that needs reconciliation before retry.
+`observeChange` independently checks a pull
 request's identity and merge facts. Its result conveys no publish, merge or
 workflow authority.
 
@@ -481,7 +486,7 @@ conflict check applies) or on `not_verified`/`rejected` (nothing was checked or 
 
 | Operation | Default GitHub representation | With `mutation_policy` project-field target |
 | --- | --- | --- |
-| `status_transition` | Swap a `status:<value>` label (remove the label for `base.status`, add the label for `payload.to_status`) — the same label-prefix convention `priority`/`size`/`risk` already use above. | `gh project item-edit --field-id <status field> --single-select-option-id <option>` against the configured GitHub Projects v2 item. |
+| `status_transition` | Swap a `status:<value>` label in one `gh issue edit` command (remove a differing `base.status` and add `payload.to_status`) — the same label-prefix convention `priority`/`size`/`risk` already use above. | `gh project item-edit --field-id <status field> --single-select-option-id <option>` against the configured GitHub Projects v2 item. |
 | `field_update` | Swap a `<field>:<value>` label the same way; `value: null` removes the label without adding a replacement (a clear, not a swap-to-empty-string). Boolean `value` is rejected (`status: "rejected"`) — neither labels nor a Projects v2 field has an unambiguous boolean representation here; callers that need one should model the field as a string (`"true"`/`"false"`) or a single-select option instead. | `gh project item-edit --field-id <field>` with `--text` or `--number` chosen from the payload value's type; `value: null` renders `--clear` (the field's actual clearing form) instead of a text/number flag. Boolean `value` is rejected the same as the labels case. |
 | `comment` | `gh issue comment <number> --repo <owner>/<repo> --body <text>`, where `<text>` is the idempotency-marker-prefixed body from "Comment Idempotency" when `payload.idempotency_key` is present. | Same — comments are not project-field-scoped. |
 

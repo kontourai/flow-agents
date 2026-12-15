@@ -137,8 +137,10 @@ flowchart LR
 The [work item adapters](work-item-adapters.md) expose exact GitHub issue
 and PR reads from the package root. Linear and Jira Cloud adapters bind one
 team or project to a host transport. Provider code owns normalization,
-identity checks and transition resolution. The host selects the acting
-account, authorizes a write and records its outcome. These reads do not
+identity checks and transition resolution. The package root exports
+`observeTrackerAccount` for active account reads and `classifyTrackerMutation`
+for interpreting a single provider reply. The host selects the acting account,
+authorizes and sends a write, and records or reconciles its outcome. These reads do not
 depend on a Builder run, and no observation can complete a publish gate.
 
 ## Artifact And Evidence Flow

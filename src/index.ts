@@ -706,6 +706,8 @@ export {
 } from "./cli/change-observation.js";
 export {
   createTrackerAdapters,
+  observeTrackerAccount,
+  type TrackerAccountObservation,
   trackerWorkItemRef,
   type TrackerAdapters,
   type TrackerMutationResult,
@@ -716,6 +718,7 @@ export {
   type TrackerTarget,
   type TrackerTransport,
 } from "./cli/tracker-adapters.js";
+export { classifyTrackerMutation, type TrackerMutationOutcome } from "./cli/tracker-receipts.js";
 // The reference adapter's OWN runtime classification vocabularies (#777 review finding 5) — the
 // same arrays `WorkItemReadinessClassification`/`ReferenceAdapterFreshnessDiagnostic` derive their
 // types from, exported as values too so a consumer can validate an observed classification against
