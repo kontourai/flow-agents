@@ -15,7 +15,7 @@ import type {
 import type { WorkItemObservation } from "./work-item-observation.js";
 import { classifyWorkItem } from "./pull-work-provider.js";
 import { trackerAssignment } from "./tracker-assignment.js";
-import { readIssue, readPage, record, records, renderRequest, requiredText, transitionId } from "./tracker-protocol.js";
+import { readAccount, readIssue, readPage, record, records, renderRequest, requiredText, transitionId } from "./tracker-protocol.js";
 
 export type TrackerSettings = (
   | { kind: "linear"; workspace: string; team: string }
@@ -89,6 +89,24 @@ function scope(settings: TrackerSettings) {
   const prefix = `${settings.kind}:${owner}/`;
   const base = linear ? `https://linear.app/${owner}/issue/` : `https://${owner}/browse/`;
   return { owner, repo, prefix, base };
+}
+
+export type TrackerAccountObservation =
+  | { status: "observed"; kind: TrackerSettings["kind"]; id: string; name: string; scope: string }
+  | { status: "unavailable" };
+
+/** The active person authenticated to this workspace or site. This conveys no grant to write. */
+export async function observeTrackerAccount(
+  config: TrackerSettings, transport: TrackerTransport, signal?: AbortSignal,
+): Promise<TrackerAccountObservation> {
+  try {
+    const settings = structuredClone(config);
+    const { owner } = scope(settings);
+    const person = await readAccount(settings, transport, signal);
+    return { status: "observed", kind: settings.kind, scope: owner, ...person };
+  } catch {
+    return { status: "unavailable" };
+  }
 }
 
 /** Bind a key, canonical issue link or scoped id to this one workspace and team/project. */

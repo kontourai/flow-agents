@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createTrackerAdapters, trackerWorkItemRef } from "@kontourai/flow-agents";
+import { classifyTrackerMutation, createTrackerAdapters, observeTrackerAccount, trackerWorkItemRef } from "@kontourai/flow-agents";
 import { ACTOR_A, ACTOR_B, CLAIM_META, createInMemoryAssignmentProvider } from "./assignment-provider-contract-suite.mjs";
 
 const selection = {
@@ -219,5 +219,101 @@ for (const spec of [linear, jira]) {
     else row.self = "https://other.atlassian.net/rest/api/3/issue/20042";
     assert.equal((await adapter.mutate(transition)).status, "not_verified");
     await assert.rejects(adapter.search());
+  });
+}
+
+for (const spec of [linear, jira]) {
+  const { settings } = spec;
+  const { kind } = settings;
+  const isLinear = kind === "linear";
+  const account = isLinear
+    ? { data: { organization: { urlKey: "example" }, viewer: { id: "user:1", name: "Casey", active: true, app: false } } }
+    : { accountId: "user:1", accountType: "atlassian", displayName: "Casey", active: true,
+        self: "https://example.atlassian.net/rest/api/3/user?accountId=user%3A1" };
+
+  test(`${kind} identifies the active person on the configured workspace or site`, async () => {
+    const calls = [];
+    const signal = new AbortController().signal;
+    const identity = await observeTrackerAccount(settings, async (request, received) => {
+      calls.push({ request, received });
+      return { status: 200, body: account };
+    }, signal);
+    assert.deepEqual(identity, {
+      status: "observed", kind, id: "user:1", name: "Casey", scope: settings.workspace ?? settings.site,
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].received, signal);
+    const { request } = calls[0];
+    if (isLinear) {
+      assert.equal(request.method, "POST");
+      assert.equal(request.url, "https://api.linear.app/graphql");
+      assert.match(request.body.query, /^query TrackerAccount/);
+      assert.match(request.body.query, /organization \{ urlKey \}/);
+      assert.match(request.body.query, /viewer \{ id name active app \}/);
+    } else assert.deepEqual(request, { method: "GET", url: "https://example.atlassian.net/rest/api/3/myself" });
+  });
+
+  test(`${kind} refuses foreign, partial or inactive accounts and never leaks transport errors`, async () => {
+    for (const body of [
+      {}, isLinear ? { data: { ...account.data, organization: { urlKey: "other" } } } : { ...account, self: account.self.replace("example", "other") },
+      isLinear ? { ...account, errors: [{ message: "partial" }] } : { ...account, accountId: "wrong" },
+      ...[{ active: false }, isLinear ? { app: true } : { accountType: "app" }, isLinear ? { id: "" } : { displayName: "" }].map(
+        (delta) => isLinear ? { data: { ...account.data, viewer: { ...account.data.viewer, ...delta } } } : { ...account, ...delta }),
+    ]) {
+      assert.deepEqual(await observeTrackerAccount(settings, async () => ({ status: 200, body })), { status: "unavailable" });
+    }
+    let calls = 0;
+    const failing = async () => { calls++; throw new Error("private"); };
+    assert.deepEqual(await observeTrackerAccount(settings, failing, AbortSignal.abort()), { status: "unavailable" });
+    assert.deepEqual(await observeTrackerAccount({ ...settings, site: "invalid", workspace: "invalid/" }, failing), { status: "unavailable" });
+    assert.equal(calls, 0);
+    assert.deepEqual(await observeTrackerAccount(settings, failing), { status: "unavailable" });
+    assert.equal(calls, 1);
+    const controller = new AbortController();
+    assert.deepEqual(await observeTrackerAccount(settings, async () => {
+      controller.abort();
+      return { status: 200, body: account };
+    }, controller.signal), { status: "unavailable" });
+  });
+
+  test(`${kind} distinguishes the rendered transition and comment receipts from lost or mismatched replies`, async () => {
+    const { adapter, transition, row } = fixture(spec);
+    const status = await adapter.mutate(transition);
+    const comment = await adapter.mutate({ ...transition, work_item_ref: { id: spec.ref }, operation: "comment", payload: { body: "Done" } });
+    const transitionReply = isLinear
+      ? { status: 200, body: { data: { issueUpdate: { success: true, issue: { id: row.id, state: { id: "state-2" } } } } } }
+      : { status: 204, body: null };
+    const commentReply = isLinear
+      ? { status: 200, body: { data: { commentCreate: { success: true, comment: { id: "201", issue: { id: row.id } } } } } }
+      : { status: 201, body: { id: "201", self: row.self + "/comment/201" } };
+    if (isLinear) assert.match(comment.request.body.query, /comment \{ id issue \{ id \} \}/);
+    assert.deepEqual(classifyTrackerMutation(status, transitionReply), { status: "succeeded" });
+    assert.deepEqual(classifyTrackerMutation(comment, commentReply), { status: "succeeded", commentId: "201" });
+    const ambiguous = { status: "ambiguous" };
+    assert.deepEqual(classifyTrackerMutation(status, commentReply), ambiguous);
+    assert.deepEqual(classifyTrackerMutation(comment, transitionReply), ambiguous);
+    for (const [rendered, response] of [[status, transitionReply], [comment, commentReply]]) {
+      for (const reply of [undefined, { status: 408 }, { status: 502 }, { status: 200, body: {} }, { ...response, body: { ...response.body, errors: [{}] } }]) {
+        assert.deepEqual(classifyTrackerMutation(rendered, reply), ambiguous);
+      }
+      assert.deepEqual(classifyTrackerMutation(rendered, { status: 401, body: { message: "private" } }), { status: "rejected" });
+      assert.deepEqual(classifyTrackerMutation({ ...rendered, status: "conflict" }, response), ambiguous);
+      assert.deepEqual(classifyTrackerMutation({ ...rendered, request: undefined }, response), ambiguous);
+      assert.deepEqual(classifyTrackerMutation({ ...rendered, target: { ...rendered.target, native_id: "123" } }, response), ambiguous);
+    }
+    const wrongTransition = { ...status, target: { ...status.target, transition_id: "other" } };
+    assert.deepEqual(classifyTrackerMutation(wrongTransition, transitionReply), ambiguous);
+    if (isLinear) {
+      transitionReply.body.data.issueUpdate.issue.state.id = "old";
+      assert.deepEqual(classifyTrackerMutation(status, transitionReply), ambiguous);
+      commentReply.body.data.commentCreate.success = false;
+      assert.deepEqual(classifyTrackerMutation(comment, commentReply), ambiguous);
+      commentReply.body.data.commentCreate.success = true;
+      commentReply.body.data.commentCreate.comment.issue.id = "another";
+    } else {
+      assert.deepEqual(classifyTrackerMutation(status, { status: 409, body: {} }), { status: "rejected" });
+      commentReply.body.self = row.self + "/comment/202";
+    }
+    assert.deepEqual(classifyTrackerMutation(comment, commentReply), ambiguous);
   });
 }

@@ -59,6 +59,10 @@ Recheck identity and target before executing advisory output. A conflict
 requires review. `missing`, `unsupported` and `unavailable` all stop the write.
 A 404 can reflect private access and does not prove deletion.
 
+A GitHub status label swap renders one `gh issue edit` invocation with both
+`--remove-label` and `--add-label`. Reapplying the same status omits removal.
+The host still needs to check the final labels after an uncertain response.
+
 The default GitHub readers use an authenticated, trusted system installation
 of `gh` for github.com. The API process runs in an empty directory with a
 bounded deadline and response size. Hosts with their own credential handling
@@ -125,6 +129,34 @@ transition without a form. Pass the reviewed target as `providerTarget` to
 `tracker.mutate`. It rechecks the issue and can return an advisory request.
 The host owns approval, execution, duplicate protection and recording the
 actual result. A rendered request never establishes that a write happened.
+
+### Check the acting account and record a write
+
+Call `observeTrackerAccount(settings, transport, signal)` from the package
+root with the same credential and scope you intend to use for the issue.
+It reads Linear's viewer and workspace or Jira's current user. An
+`observed` result identifies the active person by `kind`, `scope` (workspace
+or site), `id` and `name`. Match the ID and scope to the person's connected
+account and show the name for review. Stop on `unavailable` or a mismatch.
+Check the exact issue and supported operation separately. A successful
+account read says nothing about permission to edit that issue.
+
+After the host sends an approved request, pass the result of
+`tracker.mutate` and the matching HTTP reply to
+`classifyTrackerMutation(rendered, response)`. Pass `undefined` for a lost
+reply. Use `{ status: 204, body: null }` for Jira's empty transition reply.
+
+- `succeeded` identifies a confirmed operation. A comment also includes
+  `commentId`. Linear must report success for the expected issue and,
+  for a move, the requested state. Jira must return a comment URL on the
+  expected issue or an empty 204 for the requested transition.
+- `rejected` identifies an explicit refusal. Resolve the cause and review
+  the target again before considering a retry.
+- `ambiguous` includes partial GraphQL results, lost replies and mismatched
+  identities. Reconcile against the provider before attempting another write.
+
+The classifier has no transport. Keep the request and response paired in
+the host's attempt log, with credentials and private response bodies omitted.
 
 ## Observe a pull request
 

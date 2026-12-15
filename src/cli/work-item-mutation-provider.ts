@@ -241,11 +241,12 @@ export function renderGithubMutation(request: WorkItemMutationRequest, observed:
         gh_commands: [["project", "item-edit", "--id", target.project_field.item_id, "--project-id", target.project_field.project_id, "--field-id", target.project_field.field_id, "--single-select-option-id", target.project_field.option_id]],
       };
     }
-    const observedStatus = observed!.status;
-    const gh_commands: string[][] = [];
-    if (observedStatus) gh_commands.push(["issue", "edit", issueNumber, "--repo", slug, "--remove-label", `status:${observedStatus}`]);
-    gh_commands.push(["issue", "edit", issueNumber, "--repo", slug, "--add-label", `status:${request.payload.to_status}`]);
-    return { ...common, status: "rendered", advisory: true, gh_commands };
+    // Resolve both labels in one edit. A separate removal could leave the issue
+    // without a status if the destination label is missing or the host stops.
+    const edit = ["issue", "edit", issueNumber, "--repo", slug];
+    if (request.base.status !== request.payload.to_status) edit.push("--remove-label", `status:${request.base.status}`);
+    edit.push("--add-label", `status:${request.payload.to_status}`);
+    return { ...common, status: "rendered", advisory: true, gh_commands: [edit] };
   }
 
   // field_update

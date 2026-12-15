@@ -234,6 +234,7 @@
         "src/cli/tracker-adapters.ts",
         "src/cli/tracker-assignment.ts",
         "src/cli/tracker-protocol.ts",
+        "src/cli/tracker-receipts.ts",
         "src/cli/local-file-provider-adapters.ts",
         "src/cli/merge-change-provider.ts",
         "src/cli/provider-bootstrap.ts",

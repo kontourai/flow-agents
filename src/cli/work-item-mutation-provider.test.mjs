@@ -239,8 +239,11 @@ test("renderGithubMutation: status_transition with matching base renders a label
   assert.equal(record.status, "rendered");
   assert.equal(record.base_ref, "kontourai/flow-agents#776");
   assert.deepEqual(record.gh_commands, [
-    ["issue", "edit", "776", "--repo", "kontourai/flow-agents", "--remove-label", "status:in_progress"],
-    ["issue", "edit", "776", "--repo", "kontourai/flow-agents", "--add-label", "status:review"],
+    ["issue", "edit", "776", "--repo", "kontourai/flow-agents", "--remove-label", "status:in_progress", "--add-label", "status:review"],
+  ]);
+  const same = renderGithubMutation({ ...request, payload: { to_status: "in_progress" } }, request.base, GITHUB_TARGET);
+  assert.deepEqual(same.gh_commands, [
+    ["issue", "edit", "776", "--repo", "kontourai/flow-agents", "--add-label", "status:in_progress"],
   ]);
 });
 
