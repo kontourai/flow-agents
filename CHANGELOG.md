@@ -1,5 +1,12 @@
 # Changelog
 
+## [11.4.0](https://github.com/kontourai/flow-agents/compare/v11.3.0...v11.4.0) (2026-12-15)
+
+
+### Features
+
+* verify tracker accounts and mutation replies and combine GitHub status edits ([#1668](https://github.com/kontourai/flow-agents/issues/1668)) ([725de62](https://github.com/kontourai/flow-agents/commit/725de62388436f7049c1b37c292fe0f72cd986a1))
+
 ## [11.3.0](https://github.com/kontourai/flow-agents/compare/v11.2.1...v11.3.0) (2026-12-13)
 
 
