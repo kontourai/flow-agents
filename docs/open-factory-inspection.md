@@ -6,7 +6,7 @@ title: Open Factory Inspection
 
 `@kontourai/flow-agents/open-factory-inspection` reads an [Open Factory Spec 0.2.0](https://github.com/warpdotdev/open-factory-spec/blob/b1eb020dfc8de1c475c6bfdc8d2a9b6274370785/SPEC.md) project offline and returns a portable inventory of what it declares. A host such as Station can show a factory's workers, models, workflow, automations and requested access before anyone grants any of it.
 
-Inspection is read-only. It does not run commands, resolve secrets, make network calls, fetch shared components, install anything or write files. Every result carries `executionApproval: "not-granted"`. A `complete` inspection describes the project; it does not authorize running it. Execution, provider grants and translating declarations into enforced gates are separate work.
+Inspection is read-only. It does not run commands, resolve secrets, make network calls, fetch shared components, install anything or write files. Every result carries `executionApproval: "not-granted"`. A `complete` inspection describes the project; it does not authorize running it. [Open Factory Planning](open-factory-plan.md) checks a snapshot against explicit host capabilities and produces a bounded run plan; provider grants remain separate work.
 
 The adapter lives in Flow Agents, not in Flow core, and depends only on Node built-ins and the `yaml` package.
 
@@ -28,6 +28,8 @@ for (const worker of result.inventory?.workers ?? []) console.log(worker.name, w
 ```
 
 Both functions resolve with a result for any project content, including hostile content. They reject only for caller errors: a relative root, an unknown or out-of-range limit, or a damaged package install whose pinned schemas are missing or altered. The two entry points produce the same result for the same files.
+
+A host policy with an explicitly empty `allowedHosts` array carries `emptyAllowlist: true`. This preserves the distinction from an omitted allowlist when a denylist is present. The planner refuses the ambiguous form.
 
 ## Status and diagnostics
 

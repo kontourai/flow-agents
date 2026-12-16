@@ -160,6 +160,8 @@ export interface OpenFactoryNetworkPolicy {
   /** `deny-all` for `{}` (all non-platform egress denied); `none` when no policy applies. */
   readonly mode: "none" | "deny-all" | "hosts";
   readonly allowedHosts: readonly string[];
+  /** Preserve an explicit empty allowlist even when the policy also supplies a denylist. */
+  readonly emptyAllowlist?: true;
   readonly deniedHosts: readonly string[];
 }
 
