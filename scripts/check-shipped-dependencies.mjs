@@ -51,7 +51,7 @@ const EXEMPTIONS = {
     yaml: "This repository's own CI compute-policy tooling, run only by its workflows and evals/ci tests against a dev install; no shipped runtime path or bin invokes scripts/ci/.",
   },
   "scripts/build-knowledge-yaml.mjs": {
-    yaml: "Build-time generator run by `npm run build` in this repository; it deliberately resolves the exact devDependency pin and writes the self-contained adapter the kit ships.",
+    yaml: "Build-time generator run by `npm run build` in this repository; it deliberately resolves the exact yaml pin and writes the self-contained adapter the kit ships.",
   },
 };
 

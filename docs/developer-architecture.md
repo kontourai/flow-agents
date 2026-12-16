@@ -15,10 +15,11 @@ Changes to exports, dependencies, or build behavior still require review of the
 corresponding architecture sections below.
 
 Dependency identities and SDK compatibility come from `package.json` and the
-resolved pnpm lockfile. The Knowledge Kit ships a self-contained YAML adapter
-generated from the exact `yaml` development pin by `npm run knowledge:yaml:generate`;
-the build checks that artifact before compiling. A YAML dependency update must
-regenerate it alongside the lockfile. The optional Anthropic SDK remains behind
+resolved pnpm lockfile. `yaml` is an exact runtime dependency because the
+`open-factory-inspection` subpath parses Open Factory files with it. The Knowledge
+Kit still ships its own self-contained YAML adapter, generated from that same exact
+pin by `npm run knowledge:yaml:generate`; the build checks that artifact before
+compiling. A YAML dependency update must regenerate it alongside the lockfile. The optional Anthropic SDK remains behind
 the optional-dependency boundary.
 
 The Knowledge Kit also loads `neo4j-driver` 6.3.2 lazily as an optional dependency.
@@ -213,6 +214,8 @@ The package root loads the whole sidecar writer, including `@kontourai/flow` and
 | `@kontourai/flow-agents/survey-flow-gate-review-work` | `discoverSurveyGateReviewWork`, `publishSurveyGateReviewWork`, `bindSurveyGateReviewItem` and their types | `@kontourai/survey` and `@kontourai/flow` |
 
 `cli/workflow-sidecar` and the package root re-export `statuses`, `phases` and `writeJson` from `workflow-sidecar-vocabulary`, so a caller that compares them by identity sees the same Set, array and function from every entry.
+
+`@kontourai/flow-agents/open-factory-inspection` is a standalone subpath, not a root re-export. It inspects an Open Factory 0.2.0 project offline against the pinned upstream schemas under `schemas/open-factory/0.2.0/` and loads only Node built-ins, `src/lib/package-version` and `yaml`. [Open Factory Inspection](open-factory-inspection.md) owns its contract; `src/cli/open-factory-inspection.test.mjs` checks the module graph it loads.
 
 **Future direction:** Durable workflow state should converge toward Kontour Resource Contracts with versioned identity, desired state, observed status, and condition summaries. That convergence should preserve local files and provider-backed records as first-class surfaces.
 

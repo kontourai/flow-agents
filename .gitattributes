@@ -1,2 +1,4 @@
 kits/knowledge/adapters/shared/vendor/yaml.mjs text eol=lf
 kits/knowledge/adapters/shared/vendor/yaml.LICENSE text eol=lf
+# Byte-for-byte upstream copies whose sha256 digests are pinned in src/open-factory/spec-pin.ts.
+schemas/open-factory/** text eol=lf

@@ -1,0 +1,13 @@
+platform:
+  os: linux
+  arch: x86_64
+  linux:
+    dockerImage: ghcr.io/example-org/sandbox:1
+    registryCredentialSecretName: REGISTRY_PULL
+instanceShape:
+  vcpus: 8
+  memoryGb: 32
+capabilities:
+  computerUse: true
+setupCommands:
+  - make bootstrap

@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const require = createRequire(import.meta.url);
 const packagePath = require.resolve("yaml/package.json");
 const { version } = JSON.parse(readFileSync(packagePath, "utf8"));
-const expected = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).devDependencies.yaml;
+// yaml is a runtime dependency (the Open Factory inspector imports it); the Knowledge kit still ships its own copy.
+const expected = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies.yaml;
 if (version !== expected) throw new Error("Knowledge YAML generator requires the pinned yaml package.");
 if (process.argv.slice(2).some((arg) => arg !== "--check")) throw new Error("Usage: build-knowledge-yaml.mjs [--check]");
 const check = process.argv.includes("--check");

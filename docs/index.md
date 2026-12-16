@@ -118,6 +118,7 @@ Use fix-bug. Reproduce the problem, diagnose root cause, implement the fix, and 
 - **[Provider Adapters](work-item-adapters.md)**: Map provider-neutral work items, boards, published changes, checks, and evidence to GitHub-first adapters.
 - **[Repository Structure](repository-structure.md)**: The canonical source, generated output, runtime state, package, docs, eval, and cleanup boundaries.
 - **[Resource Contracts](kontour-resource-contract.md)**: The shared resource shape for durable workflow state and sidecars.
+- **[Open Factory Inspection](open-factory-inspection.md)**: Inspect an Open Factory 0.2.0 project offline and show its workers, workflow and requested access before anything is granted.
 - **[Developer Reference](context-map.md)**: The generated repo map: commands, agents, skills, scripts, and contracts.
 - **[Integration Examples](integrations/index.md)**: Worked examples for harness runtimes (Claude Code, opencode, pi), framework adapters (AWS Strands), and third-party self-certification with the conformance kit.
 

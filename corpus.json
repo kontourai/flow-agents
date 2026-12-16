@@ -415,6 +415,16 @@
       ]
     },
     {
+      "source": "docs/open-factory-inspection.md",
+      "section": "Reference",
+      "covers": [
+        "src/open-factory/**",
+        "schemas/open-factory/**",
+        "src/cli/open-factory-inspection.test.mjs",
+        "src/cli/fixtures/open-factory/**"
+      ]
+    },
+    {
       "source": "docs/docker-worker-adapter.md",
       "section": "Reference",
       "covers": [
