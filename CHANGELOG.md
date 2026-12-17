@@ -1,5 +1,13 @@
 # Changelog
 
+## [11.5.0](https://github.com/kontourai/flow-agents/compare/v11.4.0...v11.5.0) (2026-12-17)
+
+
+### Features
+
+* inspect Open Factory 0.2.0 projects offline ([#1670](https://github.com/kontourai/flow-agents/issues/1670)) ([#1672](https://github.com/kontourai/flow-agents/issues/1672)) ([360cf9c](https://github.com/kontourai/flow-agents/commit/360cf9c40ca7dd379662af0e58e45905f63a9bb8))
+* plan and drive a supported Open Factory Blueprint with explicit host capabilities ([#1673](https://github.com/kontourai/flow-agents/issues/1673)) ([72b60bc](https://github.com/kontourai/flow-agents/commit/72b60bc768d18473215c392e698eadce24846b56))
+
 ## [11.4.0](https://github.com/kontourai/flow-agents/compare/v11.3.0...v11.4.0) (2026-12-15)
 
 
