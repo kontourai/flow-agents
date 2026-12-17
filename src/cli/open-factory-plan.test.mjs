@@ -415,6 +415,38 @@ test("a decision routes back for a new attempt; waits are kept and resumed; evid
   assert.deepEqual(state.attempts, { implement: 2, review: 2 });
 });
 
+test("resuming a mismatched plan or malformed cursor never calls the host", async () => {
+  const options = { host: routedHost(), bindings: routedBindings() };
+  const { plan: p } = await plan(routed, options);
+  const { plan: other } = await plan(routed, { ...options, hostRevision: "different" });
+  const initial = startOpenFactoryRun(p);
+  for (const [target, state, code] of [
+    [other, initial, "run.plan-mismatch"],
+    [p, { ...initial, format: "unknown" }, "run.state-format"],
+    [p, { ...initial, cursor: { ...initial.cursor, phase: "pause" } }, "run.state-format"],
+    [p, { ...initial, cursor: { ...initial.cursor, attempt: 42 } }, "run.state-format"],
+  ]) {
+    const host = new RecordingHost({ runStage: [done] });
+    await assert.rejects(advanceOpenFactoryRun(target, state, host),
+      (error) => error instanceof OpenFactoryRunRefusal && error.code === code && error.state === state);
+    assert.deepEqual(host.calls, []);
+  }
+});
+
+for (const [step, unexpected] of [
+  ["runStage", { status: "unknown", reason: "unknown" }],
+  ["verifyEvidence", { ...pass, status: "rejected" }],
+  ["requestHumanResponse", { status: "invalid", answer: "approve", responder: "maintainer" }],
+]) {
+  test(`the host must explicitly report a supported status for ${step}`, async () => {
+    const { plan: p } = await plan(routed, { host: routedHost(), bindings: routedBindings() });
+    const host = new RecordingHost({ runStage: [done, done], verifyEvidence: [pass], [step]: [unexpected] });
+    await assert.rejects(advanceOpenFactoryRun(p, startOpenFactoryRun(p), host),
+      (error) => error instanceof OpenFactoryRunRefusal && error.code === "run.event-invalid");
+    assert.equal(host.calls.at(-1).kind, step);
+  });
+}
+
 test("a human response cannot satisfy evidence, a failing check fails the attempt, and refusals leave the state unchanged", async () => {
   const { plan: p } = await plan(routed, { host: routedHost(), bindings: routedBindings() });
   let state = startOpenFactoryRun(p);

@@ -90,6 +90,25 @@ function proceed(plan: OpenFactoryPlan, next: Mutable, stage: OpenFactoryPlanned
   history.push({ type: "stage-started", stage: target, attempt });
 }
 
+// The host owns storage integrity. Check the binding and cursor before acting on a restored state.
+function stateError(plan: OpenFactoryPlan, state: OpenFactoryRunState): { code: string; message: string } | null {
+  if (state?.format !== OPEN_FACTORY_RUN_FORMAT) return { code: "run.state-format", message: "The state is not an Open Factory run state." };
+  if (state.planDigest !== digestOf(plan)) return { code: "run.plan-mismatch", message: "The state was started from a different plan." };
+  const invalid = { code: "run.state-format", message: "The run cursor is inconsistent with the plan or attempt." };
+  if (state.status !== "active") {
+    return state.cursor === null && ["completed", "failed", "blocked", "canceled"].includes(state.status) ? null : invalid;
+  }
+  if (!state.cursor) return invalid;
+  const { stage: name, attempt, phase, index } = state.cursor;
+  const stage = plan.stages.find((candidate) => candidate.name === name);
+  if (!stage || !Number.isInteger(attempt) || attempt < 1 || attempt > plan.bounds.maxStageAttempts ||
+      state.attempts?.[name] !== attempt || !Number.isInteger(index) || index < 0) return invalid;
+  if (phase === "work" && index === 0) return null;
+  if (phase === "evidence" && index < stage.evidence.length) return null;
+  if (phase === "pause" && index < stage.pauses.length) return null;
+  return invalid;
+}
+
 /**
  * Applies one event. Returns `accepted: false` with a stable code, and the state unchanged, for an
  * event the plan does not allow at the current step: a stale attempt, the wrong phase (such as a
@@ -98,8 +117,8 @@ function proceed(plan: OpenFactoryPlan, next: Mutable, stage: OpenFactoryPlanned
 export function applyOpenFactoryRunEvent(plan: OpenFactoryPlan, state: OpenFactoryRunState, event: OpenFactoryRunEvent): OpenFactoryRunEventResult {
   assertPlan(plan);
   const refuse = (code: string, message: string): OpenFactoryRunEventResult => ({ accepted: false, code, message, state });
-  if (state?.format !== OPEN_FACTORY_RUN_FORMAT) return refuse("run.state-format", "The state is not an Open Factory run state.");
-  if (state.planDigest !== digestOf(plan)) return refuse("run.plan-mismatch", "The state was started from a different plan.");
+  const error = stateError(plan, state);
+  if (error) return refuse(error.code, error.message);
   if (state.status !== "active" || !state.cursor) return refuse("run.terminal", `The run is ${state.status}.`);
   const cursor = state.cursor;
   const history = [...state.history];
@@ -181,6 +200,8 @@ export function applyOpenFactoryRunEvent(plan: OpenFactoryPlan, state: OpenFacto
  */
 export async function advanceOpenFactoryRun(plan: OpenFactoryPlan, state: OpenFactoryRunState, host: OpenFactoryRunHost): Promise<OpenFactoryRunState> {
   assertPlan(plan);
+  const error = stateError(plan, state);
+  if (error) throw new OpenFactoryRunRefusal(error.code, error.message, state);
   const perStage = 1 + Math.max(0, ...plan.stages.map((stage) => stage.evidence.length + stage.pauses.length));
   let current = state;
   for (let step = 0; step <= plan.bounds.maxTransitions * perStage; step++) {
@@ -189,24 +210,32 @@ export async function advanceOpenFactoryRun(plan: OpenFactoryPlan, state: OpenFa
     const stage = plan.stages.find((candidate) => candidate.name === name);
     const worker = plan.workers.find((candidate) => candidate.name === stage?.worker);
     if (!stage || !worker) throw new OpenFactoryRunRefusal("run.plan-mismatch", `Stage ${name} is not in the plan.`, current);
-    let event: OpenFactoryRunEvent;
+    const wait = { type: "wait", stage: name, attempt } as const;
+    let event: OpenFactoryRunEvent | undefined;
     if (phase === "work") {
       const result = await host.runStage({ stage, worker, scopeWorker: plan.rootWorker, attempt, binding: plan.binding });
-      event = result.status === "pending" ? { type: "wait", stage: name, attempt }
-        : result.status === "completed" ? { type: "stage-completed", stage: name, attempt, output: result.output ?? null }
-        : { type: "stage-failed", stage: name, attempt, reason: (result as { reason: string }).reason };
+      switch (result?.status) {
+        case "pending": event = wait; break;
+        case "completed": event = { type: "stage-completed", stage: name, attempt, output: result.output ?? null }; break;
+        case "failed": event = { type: "stage-failed", stage: name, attempt, reason: result.reason }; break;
+      }
     } else if (phase === "evidence") {
       const expectation = stage.evidence[index]!;
       const result = await host.verifyEvidence({ stage: name, attempt, expectation, binding: plan.binding });
-      event = result.status === "pending" ? { type: "wait", stage: name, attempt }
-        : { type: "evidence-verified", stage: name, attempt, check: expectation.id, verdict: (result as { verdict: "pass" | "fail" }).verdict, verifier: (result as { verifier: string }).verifier, ref: (result as { ref: string }).ref };
+      switch (result?.status) {
+        case "pending": event = wait; break;
+        case "verified": event = { type: "evidence-verified", stage: name, attempt, check: expectation.id, verdict: result.verdict, verifier: result.verifier, ref: result.ref }; break;
+      }
     } else {
       const pause = stage.pauses[index]!;
       const result = await host.requestHumanResponse({ stage: name, attempt, pause, binding: plan.binding });
-      event = result.status === "pending" ? { type: "wait", stage: name, attempt }
-        : result.status === "canceled" ? { type: "cancel", by: result.by, reason: result.reason }
-        : { type: "human-responded", stage: name, attempt, gate: pause.gate, answer: (result as { answer: string }).answer, responder: (result as { responder: string }).responder, note: (result as { note?: string | null }).note ?? null };
+      switch (result?.status) {
+        case "pending": event = wait; break;
+        case "canceled": event = { type: "cancel", by: result.by, reason: result.reason }; break;
+        case "responded": event = { type: "human-responded", stage: name, attempt, gate: pause.gate, answer: result.answer, responder: result.responder, note: result.note ?? null }; break;
+      }
     }
+    if (!event) throw new OpenFactoryRunRefusal("run.event-invalid", `Unrecognized host result for ${phase}.`, current);
     const applied = applyOpenFactoryRunEvent(plan, current, event);
     if (!applied.accepted) throw new OpenFactoryRunRefusal(applied.code, applied.message, current);
     current = applied.state;
