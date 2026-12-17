@@ -425,6 +425,19 @@
       ]
     },
     {
+      "source": "docs/open-factory-plan.md",
+      "section": "Reference",
+      "covers": [
+        "src/open-factory/plan.ts",
+        "src/open-factory/plan-types.ts",
+        "src/open-factory/plan-run.ts",
+        "src/open-factory/plan-digest.ts",
+        "src/cli/open-factory-plan.test.mjs",
+        "src/cli/fixtures/open-factory/plan/**",
+        "src/cli/fixtures/open-factory/plan-host-consumer.mts"
+      ]
+    },
+    {
       "source": "docs/docker-worker-adapter.md",
       "section": "Reference",
       "covers": [

@@ -119,6 +119,7 @@ Use fix-bug. Reproduce the problem, diagnose root cause, implement the fix, and 
 - **[Repository Structure](repository-structure.md)**: The canonical source, generated output, runtime state, package, docs, eval, and cleanup boundaries.
 - **[Resource Contracts](kontour-resource-contract.md)**: The shared resource shape for durable workflow state and sidecars.
 - **[Open Factory Inspection](open-factory-inspection.md)**: Inspect an Open Factory 0.2.0 project offline and show its workers, workflow and requested access before anything is granted.
+- **[Open Factory Planning](open-factory-plan.md)**: Plan one local run of an Open Factory 0.2.0 blueprint against explicit host capabilities, or get a diagnostic for each requirement the host cannot meet.
 - **[Developer Reference](context-map.md)**: The generated repo map: commands, agents, skills, scripts, and contracts.
 - **[Integration Examples](integrations/index.md)**: Worked examples for harness runtimes (Claude Code, opencode, pi), framework adapters (AWS Strands), and third-party self-certification with the conformance kit.
 
