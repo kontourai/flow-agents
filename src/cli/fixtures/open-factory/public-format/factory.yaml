@@ -1,0 +1,90 @@
+schemaVersion: "0.2.0"
+name: Example Delivery Factory
+description: Shapes, builds and reviews changes for one service.
+codeForges:
+  - github
+repositories:
+  - owner: example-org
+    name: service
+  - owner: example-org
+    name: hooks
+    deferred: true
+secrets:
+  - GITHUB_TOKEN
+  - REVIEW_API_KEY
+integrations:
+  - type: slack
+networkPolicy:
+  allowedHosts:
+    - api.github.com
+hooks:
+  - format: cursor
+    path: policies/hooks
+    repository:
+      owner: example-org
+      name: hooks
+    strict: true
+    allowDeferred: true
+workerDefaults:
+  model: example-model-large
+  runner: linux-small
+  secrets:
+    - GITHUB_TOKEN
+  mcpServers:
+    issues:
+      url: https://sentinel-user:sentinel-password@mcp.example.com/issues?team=sentinel-query#sentinel-fragment
+      headers:
+        X-Team: sentinel-header-value
+scorerDefaults:
+  model: example-model-small
+x-example:
+  dashboard: delivery
+blueprint:
+  worker: foreman
+  start:
+    to: triage
+  stages:
+    triage:
+      worker: foreman
+      outputs: Scope classification and affected repositories.
+      prompt: Assess the scope of the incoming request.
+      to:
+        - stage: build
+          when: The change is well defined.
+        - stage: respond
+          when: The request is a question that can be answered directly.
+    build:
+      worker: builder
+      displayName: Build and review
+      inputs: Triage findings.
+      outputs: Pull request URL and test output.
+      start:
+        to: implement
+      stages:
+        implement:
+          worker: builder
+          prompt:
+            file: stages/implement.md
+          to: review
+        review:
+          worker: reviewer
+          outputs: "'approve' or 'revise' with findings."
+          prompt: Review the pull request against the triage findings.
+          gates:
+            security_signoff:
+              when: The change touches authentication.
+              prompt: Confirm the authentication change is safe to merge.
+              outputs: "'approved' or 'rejected'."
+            release_window:
+              prompt: Confirm the release window.
+              outputs: "'now' or 'later'."
+          to:
+            - stage: implement
+              when: The review asked for revisions.
+            - stage: end
+              when: The review approved the change.
+      to: respond
+    respond:
+      worker: foreman
+      prompt: Report the result and link the pull request.
+      to: end

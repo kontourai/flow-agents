@@ -93,6 +93,10 @@
       "types": "./build/src/subpaths/narrative-retained-reader.d.ts",
       "import": "./build/src/subpaths/narrative-retained-reader.js"
     },
+    "./open-factory-inspection": {
+      "types": "./build/src/open-factory/inspection.d.ts",
+      "import": "./build/src/open-factory/inspection.js"
+    },
     "./package.json": "./package.json",
     "./schemas/*.json": "./schemas/*.json",
     "./workspace-kits": {
@@ -447,8 +451,7 @@
     "ajv": "8.20.0",
     "gcp-metadata": "9.2.3",
     "promptfoo": "^0.125.1",
-    "typescript": "^7.0.2",
-    "yaml": "2.9.1"
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "@kontourai/conduit": "0.8.0",
@@ -462,7 +465,8 @@
     "@kontourai/survey": "9.0.0",
     "@kontourai/thread": "0.7.0",
     "@kontourai/traverse": "5.0.3",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "yaml": "2.9.1"
   },
   "optionalDependencies": {
     "@anthropic-ai/sdk": "^1.9.0",

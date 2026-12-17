@@ -1,0 +1,4 @@
+authMode: signature
+signatureScheme: standard-webhooks
+secretName: DEPLOY_WEBHOOK_SECRET
+deliveryIdHeader: X-Delivery-Id

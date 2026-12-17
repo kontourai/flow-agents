@@ -1,0 +1,10 @@
+name: Fix seeded bugs
+worker: builder
+configurations:
+  - name: baseline
+  - name: small-model
+    workers:
+      - worker: builder
+        model: example-model-small
+tasks:
+  - off-by-one

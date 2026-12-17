@@ -1,0 +1,4 @@
+description: Default sandbox.
+platform:
+  linux:
+    dockerImage: ghcr.io/example-org/sandbox:1

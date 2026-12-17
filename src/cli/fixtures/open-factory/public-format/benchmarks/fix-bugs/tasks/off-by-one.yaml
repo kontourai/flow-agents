@@ -1,0 +1,7 @@
+title: Fix an off-by-one error
+prompt: The pagination test fails on the last page. Fix it.
+successCriteria: The pagination tests pass and no other test regresses.
+tags:
+  - pagination
+startingRepoRefs:
+  - github:example-org/service@0123456789abcdef0123456789abcdef01234567
