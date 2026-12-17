@@ -463,7 +463,7 @@
     "@kontourai/dispatch": "0.8.1",
     "@kontourai/ferry": "0.8.0",
     "@kontourai/flow": "6.0.0",
-    "@kontourai/relay": "0.8.0",
+    "@kontourai/relay": "0.9.0",
     "@kontourai/surface": "6.3.0",
     "@kontourai/surface-knowledge": "npm:@kontourai/surface@6.3.0",
     "@kontourai/survey": "9.0.0",

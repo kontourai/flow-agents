@@ -24,8 +24,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
       '@kontourai/relay':
-        specifier: 0.8.0
-        version: 0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7))
+        specifier: 0.9.0
+        version: 0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7))
       '@kontourai/surface':
         specifier: 6.3.0
         version: 6.3.0
@@ -40,7 +40,7 @@ importers:
         version: 0.7.0
       '@kontourai/traverse':
         specifier: 5.0.3
-        version: 5.0.3(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)
+        version: 5.0.3(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -56,7 +56,7 @@ importers:
         version: 1.0.2(playwright@1.61.0)
       '@kontourai/lookout':
         specifier: 0.8.9
-        version: 0.8.9(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)
+        version: 0.8.9(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)
       '@kontourai/surface-legacy':
         specifier: npm:@kontourai/surface@5.0.0
         version: '@kontourai/surface@5.0.0'
@@ -1151,8 +1151,8 @@ packages:
       '@anthropic-ai/sdk':
         optional: true
 
-  '@kontourai/relay@0.8.0':
-    resolution: {integrity: sha512-jyrRsiXVj1r4onM9O1AJBEAuvLzsVbwfpa9oHiS8w1vceecbd+t0GB5JcaNsd8zktvx3wwDhrJ5pT8Tebjd7gg==}
+  '@kontourai/relay@0.9.0':
+    resolution: {integrity: sha512-Zs8FowNFNOywVnlS3INOANB2uBvU2VPhHCkcaR3HLgwsZQ8q+r9mKhQV7Kd2OaU2KAN4aQDktgNTwtd5CNr7mw==}
     engines: {node: '>=22'}
     peerDependencies:
       '@ai-sdk/provider': '>=3.0.0'
@@ -2757,6 +2757,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   global-agent@3.0.0:
     resolution: {integrity: sha512-PT6XReJ+D07JvGoxQMkT6qji/jVNfX/h364XHZOWeRzy64sSFr+xJ5OX7LI3b4MPQzdL4H8Y8M0xzPpsVMwA8Q==}
@@ -5312,11 +5313,11 @@ snapshots:
     optionalDependencies:
       playwright: 1.61.0
 
-  '@kontourai/lookout@0.8.9(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)':
+  '@kontourai/lookout@0.8.9(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)':
     dependencies:
       '@kontourai/datum': 0.8.0(playwright@1.61.0)
       '@kontourai/forage': 1.0.1(playwright@1.61.0)
-      '@kontourai/traverse': 5.0.1(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)
+      '@kontourai/traverse': 5.0.1(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)
     transitivePeerDependencies:
       - '@anthropic-ai/sdk'
       - '@google/genai'
@@ -5334,7 +5335,7 @@ snapshots:
     optionalDependencies:
       '@anthropic-ai/sdk': 1.9.0(zod@4.6.7)
 
-  '@kontourai/relay@0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7))':
+  '@kontourai/relay@0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7))':
     dependencies:
       '@ai-sdk/provider': 3.0.19
     optionalDependencies:
@@ -5373,28 +5374,28 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@kontourai/traverse@5.0.1(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)':
+  '@kontourai/traverse@5.0.1(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)':
     dependencies:
       '@kontourai/forage': 1.0.1(playwright@1.61.0)
       linkedom: 0.18.13
       turndown: 7.2.4
     optionalDependencies:
       '@anthropic-ai/sdk': 1.9.0(zod@4.6.7)
-      '@kontourai/relay': 0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7))
+      '@kontourai/relay': 0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7))
       openai: 7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7)
       typescript: 7.0.2
     transitivePeerDependencies:
       - canvas
       - playwright
 
-  '@kontourai/traverse@5.0.3(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)':
+  '@kontourai/traverse@5.0.3(@anthropic-ai/sdk@1.9.0(zod@4.6.7))(@kontourai/relay@0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7)))(openai@7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7))(playwright@1.61.0)(typescript@7.0.2)':
     dependencies:
       '@kontourai/forage': 1.0.2(playwright@1.61.0)
       linkedom: 0.18.13
       turndown: 7.2.4
     optionalDependencies:
       '@anthropic-ai/sdk': 1.9.0(zod@4.6.7)
-      '@kontourai/relay': 0.8.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7))
+      '@kontourai/relay': 0.9.0(@ai-sdk/provider@3.0.19)(@anthropic-ai/sdk@1.9.0(zod@4.6.7))
       openai: 7.34.0(@aws-sdk/credential-provider-node@3.972.86)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.4)(undici@7.30.1)(ws@8.22.0)(zod@4.6.7)
       typescript: 7.0.2
     transitivePeerDependencies:
