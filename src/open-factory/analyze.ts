@@ -259,7 +259,12 @@ function networkPolicyOf(value: unknown): OpenFactoryNetworkPolicy | null {
   if (!isObj(value)) return null;
   const allowedHosts = strings(value.allowedHosts);
   const deniedHosts = strings(value.deniedHosts);
-  return { mode: !has(value, "allowedHosts") && !has(value, "deniedHosts") ? "deny-all" : "hosts", allowedHosts, deniedHosts };
+  return {
+    mode: !has(value, "allowedHosts") && !has(value, "deniedHosts") ? "deny-all" : "hosts",
+    allowedHosts,
+    ...(has(value, "allowedHosts") && allowedHosts.length === 0 ? { emptyAllowlist: true } : {}),
+    deniedHosts,
+  };
 }
 
 function hooksOf(value: unknown, origin: OpenFactoryHookSource["origin"]): OpenFactoryHookSource[] {

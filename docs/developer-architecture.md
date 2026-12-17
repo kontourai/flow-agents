@@ -217,6 +217,8 @@ The package root loads the whole sidecar writer, including `@kontourai/flow` and
 
 `@kontourai/flow-agents/open-factory-inspection` is a standalone subpath, not a root re-export. It inspects an Open Factory 0.2.0 project offline against the pinned upstream schemas under `schemas/open-factory/0.2.0/` and loads only Node built-ins, `src/lib/package-version` and `yaml`. [Open Factory Inspection](open-factory-inspection.md) owns its contract; `src/cli/open-factory-inspection.test.mjs` checks the module graph it loads.
 
+`@kontourai/flow-agents/open-factory-plan` is a second standalone subpath built on that inspector. It plans one local blueprint run against explicit host capabilities and provides a pure run reducer. It uses `@kontourai/flow`'s `FlowExpectation` and `FlowDefinition` types only at compile time, so at run time it loads the same modules as inspection. [Open Factory Planning](open-factory-plan.md) owns its contract; `src/cli/open-factory-plan.test.mjs` checks its module graph and validates its Flow export with Flow's own validator.
+
 **Future direction:** Durable workflow state should converge toward Kontour Resource Contracts with versioned identity, desired state, observed status, and condition summaries. That convergence should preserve local files and provider-backed records as first-class surfaces.
 
 ## Knowledge learning lifecycle

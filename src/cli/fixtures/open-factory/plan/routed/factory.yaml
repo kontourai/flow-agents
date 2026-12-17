@@ -1,0 +1,57 @@
+schemaVersion: "0.2.0"
+name: Routed delivery
+description: Builds a change in a child run, verifies it, and routes on a maintainer's decision.
+codeForges:
+  - github
+repositories:
+  - owner: example-org
+    name: service
+  - owner: example-org
+    name: hooks
+    deferred: true
+networkPolicy:
+  allowedHosts:
+    - registry.npmjs.org
+hooks:
+  - format: cursor
+    path: policies/hooks
+    repository:
+      owner: example-org
+      name: hooks
+    strict: false
+    allowDeferred: true
+workerDefaults:
+  model: example-model-large
+  secrets:
+    - PACKAGE_TOKEN
+x-example:
+  note: Carried by the plan, never interpreted.
+blueprint:
+  worker: foreman
+  start:
+    to: implement
+  stages:
+    implement:
+      worker: builder
+      inputs: The issue to fix.
+      outputs: A patch and the output of the focused tests.
+      prompt:
+        file: stages/implement.md
+      to: review
+    review:
+      worker: foreman
+      outputs: "Findings, then the maintainer's answer."
+      prompt: Review the patch against the issue.
+      gates:
+        maintainer:
+          prompt: Approve the patch or ask for a revision.
+          outputs: "'approve' or 'revise'."
+      to:
+        - stage: end
+          when: The maintainer approved.
+        - stage: implement
+          when: The maintainer asked for a revision.
+    archive:
+      worker: foreman
+      prompt: Archive old reports.
+      to: end

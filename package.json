@@ -97,6 +97,10 @@
       "types": "./build/src/open-factory/inspection.d.ts",
       "import": "./build/src/open-factory/inspection.js"
     },
+    "./open-factory-plan": {
+      "types": "./build/src/open-factory/plan.d.ts",
+      "import": "./build/src/open-factory/plan.js"
+    },
     "./package.json": "./package.json",
     "./schemas/*.json": "./schemas/*.json",
     "./workspace-kits": {
