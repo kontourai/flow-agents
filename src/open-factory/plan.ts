@@ -425,12 +425,13 @@ export async function planOpenFactoryFiles(
   options: OpenFactoryPlanOptions & OpenFactoryInspectionOptions,
 ): Promise<OpenFactoryPlanResult> {
   closed(options, "options", ["host"], ["bindings", "hostRevision", "maxStageAttempts", "flowDefinitionId", "limits"]);
+  const { hostRevision, flowDefinitionId } = options;
   const host = validateHost(options.host);
   const bindings = validateBindings(options.bindings);
   const maxStageAttempts = options.maxStageAttempts ?? DEFAULT_OPEN_FACTORY_MAX_STAGE_ATTEMPTS;
   if (!Number.isSafeInteger(maxStageAttempts) || maxStageAttempts < 1 || maxStageAttempts > OPEN_FACTORY_MAX_STAGE_ATTEMPTS_CEILING) throw new TypeError(`maxStageAttempts must be an integer from 1 to ${OPEN_FACTORY_MAX_STAGE_ATTEMPTS_CEILING}.`);
-  if (options.hostRevision !== undefined && (typeof options.hostRevision !== "string" || options.hostRevision.length === 0 || options.hostRevision.length > 256)) throw new TypeError("hostRevision must be a string of 1 to 256 characters.");
-  if (options.flowDefinitionId !== undefined && (typeof options.flowDefinitionId !== "string" || !FLOW_NAME.test(options.flowDefinitionId))) throw new TypeError("flowDefinitionId must match the Flow definition name pattern ^[a-z0-9][a-z0-9._-]*$.");
+  if (hostRevision !== undefined && (typeof hostRevision !== "string" || hostRevision.length === 0 || hostRevision.length > 256)) throw new TypeError("hostRevision must be a string of 1 to 256 characters.");
+  if (flowDefinitionId !== undefined && (typeof flowDefinitionId !== "string" || !FLOW_NAME.test(flowDefinitionId))) throw new TypeError("flowDefinitionId must match the Flow definition name pattern ^[a-z0-9][a-z0-9._-]*$.");
 
   const bytes = snapshot(files);
   const inspection = await inspectOpenFactoryFiles(bytes, options.limits === undefined ? {} : { limits: options.limits });
@@ -528,7 +529,7 @@ export async function planOpenFactoryFiles(
     binding: {
       factoryDigest,
       files: bytes.size,
-      hostRevision: options.hostRevision ?? null,
+      hostRevision: hostRevision ?? null,
       specVersion: inspection.spec.pin.specVersion,
       specRevision: inspection.spec.pin.revision,
       inspectionFormat: inspection.format,
@@ -548,7 +549,7 @@ export async function planOpenFactoryFiles(
     uninterpretedExtensions: [...new Set(extensions)].sort(),
     bounds: { maxStageAttempts, maxTransitions: stages.length * maxStageAttempts },
   };
-  const exported = flowExport(core, options.flowDefinitionId);
+  const exported = flowExport(core, flowDefinitionId);
   const plan: OpenFactoryPlan = deepFreeze({ ...core, flowDefinition: exported.definition, flowExport: exported.definition ? { exported: true as const } : { exported: false as const, reasons: exported.reasons } });
   return deepFreeze({ format: OPEN_FACTORY_PLAN_RESULT_FORMAT, status: "planned", factoryDigest, plan, planDigest: openFactoryPlanDigest(plan), diagnostics: [], inspection });
 }

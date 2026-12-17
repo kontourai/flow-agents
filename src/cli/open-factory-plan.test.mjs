@@ -515,7 +515,12 @@ test("a Flow definition is exported only when the plan maps onto it without loss
     ].join("\n"),
     ...Object.fromEntries(Object.entries(routed).filter(([file]) => file !== "factory.yaml")),
   };
-  const result = await plan(linear, { host: routedHost(), bindings: { evidence: { implement: [focusedTests] } }, flowDefinitionId: "routed-delivery" });
+  const options = { host: routedHost(), bindings: { evidence: { implement: [focusedTests] } }, hostRevision: "first", flowDefinitionId: "routed-delivery" };
+  const planning = plan(linear, options);
+  options.hostRevision = "second";
+  options.flowDefinitionId = "Invalid after start";
+  const result = await planning;
+  assert.equal(result.plan.binding.hostRevision, "first");
   const definition = result.plan.flowDefinition;
   assert.deepEqual(result.plan.flowExport, { exported: true });
   assert.deepEqual(definition, {
