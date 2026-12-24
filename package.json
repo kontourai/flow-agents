@@ -473,7 +473,7 @@
     "yaml": "2.9.1"
   },
   "optionalDependencies": {
-    "@anthropic-ai/sdk": "^1.9.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "neo4j-driver": "^6.3.2"
   },
   "packageManager": "pnpm@11.25.0"
