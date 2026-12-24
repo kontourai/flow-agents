@@ -139,8 +139,8 @@ detect an incompatible future shape before parsing fields it does not understand
   "schema_version": "1.0",
   "role": "AssignmentClaimRecord",
   "subject_id": "kontourai-flow-agents-290",
-  "actor": { "runtime": "claude-code", "session_id": "...", "host": "...", "human": null },
-  "actor_key": "claude-code:...:host",
+  "actor": { "runtime": "claude-code", "session_id": "...", "host": "this-host", "human": null },
+  "actor_key": "claude-code:...:this-host",
   "work_item_ref": "kontourai/flow-agents#290",
   "claimed_at": "2026-07-02T00:00:00Z",
   "ttl_seconds": 1800,
@@ -155,7 +155,7 @@ detect an incompatible future shape before parsing fields it does not understand
 | `schema_version` | yes | Version of this record shape, `"1.0"`. |
 | `role` | yes | Constant `"AssignmentClaimRecord"`, for readers scanning mixed content (e.g. a GitHub comment thread) for this record type. |
 | `subject_id` | yes | The provider subject key. The local-file provider uses the deterministic session slug; provider-backed records may use their native subject identifier. |
-| `actor` | yes | `{ runtime, session_id, host, human? }` — the exact struct `actor-identity.js` defines. `human` is set (non-null) only for a human assignee; its presence, not a username heuristic, gates the human-held join state. |
+| `actor` | yes | `{ runtime, session_id, host, human? }` — the exact struct `actor-identity.js` defines. `host` is the fixed word `this-host` for a derived actor, or an opaque id a host product supplies; it is compared, never interpreted, and must not be the computer's name. `human` is set (non-null) only for a human assignee; its presence, not a username heuristic, gates the human-held join state. |
 | `actor_key` | conditionally required (additive, #291) | The canonical `resolveActor(env).actor` string for the claiming actor — the same flat/bare token `liveness whoami`, `liveness claim --actor`, per-actor `current.json`, and pull-work's `--self-actor` all use. Builder's GitHub `render-claim`/`render-supersede` producer must supply it; ordinary legacy records may omit it. When present, `computeEffectiveState` compares against THIS (not a re-serialization of `actor`) for both self-recognition and the liveness join, because `serializeActor(actor)` and `resolveActor(env).actor` diverge for an explicit-override actor (a bare token vs. a `explicit-override:<value>:<host>` triple) while agreeing for a derived actor. |
 | `work_item_ref` | conditionally required (additive, #541) | Exact Work Item reference acquired by Builder. Builder's GitHub `render-claim`/`render-supersede` producer must supply the exact `owner/repo#numeric-id` reference matching the rendered repository and issue; older records and non-Builder assignment records may omit it and cannot automatically satisfy `builder.pull-work.selected`. |
 | `runtime_session_ref`, `runtime_session_source`, `runtime_session_refs` | optional (additive, #1092) | The holder's runtime-derived session key (runtime session id, CI job identity, or process ancestry), resolved with any `FLOW_AGENTS_ACTOR` override ignored, the resolver source that produced it, and every runtime session that has held this subject's claim (carried across refreshes, releases and supersedes; bounded, refused past 256). Written only when the writing process is the holder; never carried from a superseded holder into `runtime_session_ref`. `actor_key` may be a coordination label the holder chose; independent-review separation (`workflow critique` and the Builder verify gate) compares a reviewer against these instead. A claim without `runtime_session_ref` leaves reviewer separation undetermined, and a passing Builder critique is refused until the holder re-claims from its own runtime session. Not part of self-recognition or the liveness join. |

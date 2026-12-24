@@ -211,6 +211,152 @@
           "sha256": "dd62e34954e6504611b4db5325f9a6a597023aea2933b2bf8b3898b6d5570286"
         }
       ]
+    },
+    {
+      "id": "claim-host-developer-architecture",
+      "reviewedAt": "2026-12-24T18:20:38Z",
+      "note": "A session at work during an update goes on under the identity its run began with, and two refs of one session count as one session for reviews. A derived actor's host segment is now a fixed word, and a local claim writes the existing .kontourai ignore rule when a project has none. This guide describes modules, exports and layering. No module, export or import boundary changed: the local-file entry still reaches only node:crypto, node:fs and node:path. It does not state what the host segment holds or who writes the ignore rule.",
+      "limits": "Source and document byte review only. Does not verify runtime behaviour, and does not review other documents that cover these files.",
+      "inputs": [
+        {
+          "path": "src/builder-flow-runtime.ts",
+          "sha256": "53a8b6af89c4f968b0073b83a9dfebd32e0bd36b1a10c31be4aa3ed8c5f9e124"
+        },
+        {
+          "path": "src/cli/assignment-contract.test.mjs",
+          "sha256": "03f9e7dc56a23ad6813a5e12338c2bba6f76d28a698fe40b252d4d796ed76b78"
+        },
+        {
+          "path": "src/cli/assignment-provider.ts",
+          "sha256": "1d2ec26bbd5ed23c1644495d003cbad9946ffca42ca54929675c98b654808807"
+        },
+        {
+          "path": "src/cli/provider-bootstrap.test.mjs",
+          "sha256": "e5705495d2fd55ee7ca134e3f1e8953fa252515a7375a6e55de551ebc156d8ba"
+        },
+        {
+          "path": "src/cli/session-continues-after-update.test.mjs",
+          "sha256": "27067817cecabfc6416bb38e2008ea30e07206f0cac6d7de939c9ad99a66e84b"
+        },
+        {
+          "path": "src/cli/workflow-sidecar.ts",
+          "sha256": "2f74138a10203366c4ab3b6abe13b1221374de5d98b310883ca3ad3c961b883e"
+        },
+        {
+          "path": "src/cli/workflow.ts",
+          "sha256": "11f2b92f5ad841ef3653237fa7d9edc53f2a96116e9b80548fd07969bccf239a"
+        },
+        {
+          "path": "src/lib/artifact-residue-ignore.ts",
+          "sha256": "ab023b18f14c56409d9c3e53432164d416c4c2475c9141280f28bec9e177707d"
+        },
+        {
+          "path": "src/lib/assignment-local-store.ts",
+          "sha256": "65c3a9c6c1d452109be05c3dea449874394c063a7660584a93cb2b8257c58c5e"
+        },
+        {
+          "path": "src/lib/reviewer-assurance.ts",
+          "sha256": "a5f239c557b0268532e80522f43d411af3ecb481d0c3be98b23085e0347cca43"
+        },
+        {
+          "path": "src/observe-mode.ts",
+          "sha256": "fc0a45b0ff8d4853d79342ff31907419bb3b6b27df445e6c99106bfb2ecc6a07"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "docs/developer-architecture.md",
+          "sha256": "d05e3b4bf656c168999b4bb124870f18976a257eae6650aa6061616d36af421e"
+        }
+      ]
+    },
+    {
+      "id": "claim-host-artifact-lifecycle",
+      "reviewedAt": "2026-12-24T18:20:38Z",
+      "note": "The ignore rule's contents are unchanged apart from its comment; it is now also written by a first local claim. The page says runtime state remains ignored under .kontourai/flow-agents, which this makes true in more projects. It does not name what writes the rule.",
+      "limits": "Source and document byte review only. Does not verify runtime behaviour, and does not review other documents that cover these files.",
+      "inputs": [
+        {
+          "path": "src/lib/artifact-residue-ignore.ts",
+          "sha256": "ab023b18f14c56409d9c3e53432164d416c4c2475c9141280f28bec9e177707d"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "docs/workflow-artifact-lifecycle.md",
+          "sha256": "8aa5426bbff1f338ab0ea6465bbea247ba25891fa8594b3c3d5d38d9fee29b14"
+        }
+      ]
+    },
+    {
+      "id": "claim-host-runtime-hook-surface",
+      "reviewedAt": "2026-12-24T18:20:38Z",
+      "note": "The resolver returns the same shape through the same priority chain; only the value of the host segment changed, to a fixed word, except for a session that still holds a claim from before. The scope module only exports a function it already had. The page describes resolving the canonical actor, reading that actor's own pointer and comparing exact actors. It never states what the host segment holds, and the Stop hook's decisions and output are unchanged.",
+      "limits": "Source and document byte review only. Does not verify runtime behaviour, and does not review other documents that cover these files.",
+      "inputs": [
+        {
+          "path": "context/scripts/hooks/lib/hook-workflow-scope.js",
+          "sha256": "44f5049f041903917aef4c2723603d6efe9b4669cd3caa4173881e62958f866d"
+        },
+        {
+          "path": "context/scripts/hooks/stop-goal-fit.js",
+          "sha256": "0079e5538e4933ab3664adeefc94c9bea98ae55c585e3c1c6f293e91193413aa"
+        },
+        {
+          "path": "scripts/hooks/lib/actor-identity.js",
+          "sha256": "aa31fd3405c712fe8438d42f6e5a65c4e3e33ef0698054a5f5df23961ad5aeaa"
+        },
+        {
+          "path": "scripts/hooks/lib/hook-workflow-scope.js",
+          "sha256": "44f5049f041903917aef4c2723603d6efe9b4669cd3caa4173881e62958f866d"
+        },
+        {
+          "path": "scripts/hooks/stop-goal-fit.js",
+          "sha256": "0079e5538e4933ab3664adeefc94c9bea98ae55c585e3c1c6f293e91193413aa"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "docs/spec/runtime-hook-surface.md",
+          "sha256": "1c4366e32291f93d1af363dbc469c50d5b3ba278098750f07e4c217f50f3fb6e"
+        }
+      ]
+    },
+    {
+      "id": "claim-host-shared-contracts",
+      "reviewedAt": "2026-12-24T18:20:38Z",
+      "note": "The assignment provider contract now says what actor.host holds. This page is an index of the shared contract files and their roles; it does not describe the actor's fields.",
+      "limits": "Source and document byte review only. Does not verify runtime behaviour, and does not review other documents that cover these files.",
+      "inputs": [
+        {
+          "path": "context/contracts/assignment-provider-contract.md",
+          "sha256": "78e492e1265891b297d1e2e2a356c7e67753aad5c244e0bfabe92adbd6a2b987"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "docs/workflow-shared-contracts.md",
+          "sha256": "1f4cb1f197033ac59719e08db014b23282f85664e4acb94413e13fc5f72641a6"
+        }
+      ]
+    },
+    {
+      "id": "claim-host-builder-runtime",
+      "reviewedAt": "2026-12-24T18:20:38Z",
+      "note": "The three places that resolve the current assignment actor now say for which run, so that a run begun before the host became a fixed word is continued under the actor it is bound to. The rules this page states are unchanged: only the actor that holds the assignment changes the run, and the run stays bound to that actor.",
+      "limits": "Source and document byte review only. Does not verify runtime behaviour, and does not review other documents that cover these files.",
+      "inputs": [
+        {
+          "path": "src/builder-flow-runtime.ts",
+          "sha256": "53a8b6af89c4f968b0073b83a9dfebd32e0bd36b1a10c31be4aa3ed8c5f9e124"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "docs/spec/builder-flow-runtime.md",
+          "sha256": "37cca4116d6dc8ea4439d8062b35858fc4e643bb9f21c32f0186f6bf07e45a68"
+        }
+      ]
     }
   ]
 }

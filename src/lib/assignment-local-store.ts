@@ -17,6 +17,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { randomBytes } from "node:crypto";
+import { ensureArtifactResidueIgnored } from "./artifact-residue-ignore.js";
 import { atomicWriteJson, readJson, isoNow } from "./fs.js";
 import {
   canonicalHolderActorKey,
@@ -320,6 +321,10 @@ export function performLocalClaim(
   opts: { ttlSeconds: number; branch: string; artifactDir: string; reason?: string; actorKey?: string; workItemRef?: string; runtimeSession?: { ref: string; source: string } },
 ): AssignmentClaimRecord {
   const reason = opts.reason ?? "claim";
+  // A claim can be the first thing recorded in a project that never ran `init`. Without the
+  // rule its file would stand there to be committed. A root a host chose for itself is its own.
+  const projectRoot = path.resolve(artifactRoot, "../..");
+  if (path.resolve(artifactRoot) === path.join(projectRoot, ".kontourai", "flow-agents")) ensureArtifactResidueIgnored(projectRoot);
 
   // F1 fix (fix-plan iteration 1, CRITICAL): the existing-claim check AND the write must happen
   // atomically with respect to any other `assignment-provider` invocation on the same subject —

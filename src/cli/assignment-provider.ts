@@ -94,6 +94,7 @@ function loadActorIdentityHelper(): {
   resolveActor: (env: NodeJS.ProcessEnv) => { actor: string; source: string };
   resolveActorIdentity: (env: NodeJS.ProcessEnv) => { actor: string; source: string; actorStruct: ActorStruct | null };
   isUnresolvedActor: (actor: string) => boolean;
+  continueOlderRun: (artifactRoot: string, slug: string) => void;
 } {
   const _req = createRequire(import.meta.url);
   const helperPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../scripts/hooks/lib/actor-identity.js");
@@ -101,6 +102,7 @@ function loadActorIdentityHelper(): {
     resolveActor: (env: NodeJS.ProcessEnv) => { actor: string; source: string };
     resolveActorIdentity: (env: NodeJS.ProcessEnv) => { actor: string; source: string; actorStruct: ActorStruct | null };
     isUnresolvedActor: (actor: string) => boolean;
+    continueOlderRun: (artifactRoot: string, slug: string) => void;
   };
 }
 
@@ -171,7 +173,9 @@ function loadActorStruct(args: ParsedArgs): { actor: ActorStruct; actorKey?: str
   return resolveCurrentAssignmentActor();
 }
 
-export function resolveCurrentAssignmentActor(): { actor: ActorStruct; actorKey: string } {
+/** `run` names the run it is resolved for, so that one begun before is continued as it began. */
+export function resolveCurrentAssignmentActor(run?: { artifactRoot: string; slug: string }): { actor: ActorStruct; actorKey: string } {
+  if (run) loadActorIdentityHelper().continueOlderRun(run.artifactRoot, run.slug);
   const { actor, actorKey } = resolveCurrentActorWithSource();
   return { actor, actorKey };
 }

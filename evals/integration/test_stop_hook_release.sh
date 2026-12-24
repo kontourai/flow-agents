@@ -220,18 +220,12 @@ liveness_line_count() {
   [[ -f "$f" ]] && wc -l < "$f" | tr -d ' ' || echo 0
 }
 
-# real_hostname — this machine's os.hostname(), the SAME value the Stop hook itself will
-# resolve for its own actor triple (runtime/session_id/host) when NOT using an explicit
-# FLOW_AGENTS_ACTOR override. Scenarios that need a genuine "self, derived form" match
-# (rather than the override-actor form scenario H already proves) seed their fixture's
-# actor host with this value, never a hardcoded placeholder like "host-a" (which the real
-# hook process could never derive, making the seeded claim permanently foreign).
-real_hostname() {
-  node - <<'NODE'
-console.log(require('os').hostname());
-NODE
-}
-REAL_HOSTNAME="$(real_hostname)"
+# DERIVED_HOST — the host segment the Stop hook itself resolves for its own actor triple
+# (runtime/session_id/host) when NOT using an explicit FLOW_AGENTS_ACTOR override. Scenarios
+# that need a genuine "self, derived form" match (rather than the override-actor form scenario H
+# already proves) seed their fixture's actor host with this value, never a placeholder like
+# "host-a" (which the real hook process could never derive, making the seeded claim foreign).
+DERIVED_HOST="$(node -p "require('$ROOT/scripts/hooks/lib/actor-identity.js').ACTOR_HOST")"
 
 # assignment_record_file <repo> <slug> — mirrors assignmentFilePath()'s sanitize+path rule
 # (sanitizeSegment(subjectId) under artifact_root/assignment/<sanitized>.json). Our slugs are
@@ -303,16 +297,16 @@ assignment_provider_settings_local_file "$A_REPO"
 A_DIR="$(seed_session "$A_REPO" "task-a" "in_progress")"
 # "Self, derived form": the fixture's actor triple must be EXACTLY what the real Stop hook
 # process itself derives with no FLOW_AGENTS_ACTOR override — runtime "claude-code" (via
-# CLAUDE_CODE_SESSION_ID), the given session id, and THIS machine's real os.hostname()
+# CLAUDE_CODE_SESSION_ID), the given session id, and the resolver's own ACTOR_HOST
 # (never a hardcoded placeholder, which the real process could never match).
 A_SESSION_ID="eval-a-session-$$"
-A_ACTOR_TRIPLE="claude-code:${A_SESSION_ID}:${REAL_HOSTNAME}"
+A_ACTOR_TRIPLE="claude-code:${A_SESSION_ID}:${DERIVED_HOST}"
 # #440: A owns task-a — seed its own per-actor current pointer so the Stop hook's
 # ownership-scoped analyze() finds it (FIXTURE-GAP: this scenario asserts real "self, owns this
 # session" release behavior, not stale ownership semantics).
 seed_current_pointer "$A_REPO" "task-a" "$A_ACTOR_TRIPLE"
 seed_liveness_claim "$A_REPO" "task-a" "$A_ACTOR_TRIPLE" "2026-06-25T09:00:00.000Z"
-seed_assignment_claim "$A_REPO" "task-a" "claude-code" "$A_SESSION_ID" "$REAL_HOSTNAME"
+seed_assignment_claim "$A_REPO" "task-a" "claude-code" "$A_SESSION_ID" "$DERIVED_HOST"
 
 A_OUT="$(call_stop_hook "$A_REPO" "{\"CLAUDE_CODE_SESSION_ID\":\"$A_SESSION_ID\"}" 2>"$TMPDIR_EVAL/a.err")"
 A_STATUS=$?
@@ -353,7 +347,7 @@ seed_liveness_claim "$B_REPO" "task-b" "claude-code:sess-b:host-b" "2026-06-25T0
 # not stale ownership semantics). Previously this scenario ran under whatever ambient/ancestry
 # actor happened to resolve — never asserted on, but now load-bearing for scoping.
 B_SESSION_ID="eval-b-session-$$"
-B_ACTOR_TRIPLE="claude-code:${B_SESSION_ID}:${REAL_HOSTNAME}"
+B_ACTOR_TRIPLE="claude-code:${B_SESSION_ID}:${DERIVED_HOST}"
 seed_current_pointer "$B_REPO" "task-b" "$B_ACTOR_TRIPLE"
 
 B_OUT="$(call_stop_hook "$B_REPO" "{\"CLAUDE_CODE_SESSION_ID\":\"$B_SESSION_ID\"}" 2>"$TMPDIR_EVAL/b.err")"
@@ -400,7 +394,7 @@ JSON
 # #440: C owns task-c — stable "self, derived form" actor + own per-actor current pointer
 # (FIXTURE-GAP: this scenario asserts real handoff-refresh behavior for C's own session).
 C_SESSION_ID="eval-c-session-$$"
-C_ACTOR_TRIPLE="claude-code:${C_SESSION_ID}:${REAL_HOSTNAME}"
+C_ACTOR_TRIPLE="claude-code:${C_SESSION_ID}:${DERIVED_HOST}"
 seed_current_pointer "$C_REPO" "task-c" "$C_ACTOR_TRIPLE"
 
 call_stop_hook "$C_REPO" "{\"CLAUDE_CODE_SESSION_ID\":\"$C_SESSION_ID\"}" > /dev/null 2>"$TMPDIR_EVAL/c.err"
@@ -424,10 +418,10 @@ D_DIR="$(seed_session "$D_REPO" "task-d" "delivered")"
 # terminal-status (LIVENESS_TERMINAL) early-return is what's actually exercised here, not the
 # outer "no artifactDir at all" early-return (which would pass vacuously for the same reason).
 D_SESSION_ID="eval-d-session-$$"
-D_ACTOR_TRIPLE="claude-code:${D_SESSION_ID}:${REAL_HOSTNAME}"
+D_ACTOR_TRIPLE="claude-code:${D_SESSION_ID}:${DERIVED_HOST}"
 seed_current_pointer "$D_REPO" "task-d" "$D_ACTOR_TRIPLE"
 seed_liveness_claim "$D_REPO" "task-d" "$D_ACTOR_TRIPLE" "2026-06-25T09:00:00.000Z"
-seed_assignment_claim "$D_REPO" "task-d" "claude-code" "$D_SESSION_ID" "$REAL_HOSTNAME"
+seed_assignment_claim "$D_REPO" "task-d" "claude-code" "$D_SESSION_ID" "$DERIVED_HOST"
 
 D_LINES_BEFORE="$(liveness_line_count "$D_REPO")"
 call_stop_hook "$D_REPO" "{\"CLAUDE_CODE_SESSION_ID\":\"$D_SESSION_ID\"}" > /dev/null 2>"$TMPDIR_EVAL/d.err"
@@ -459,7 +453,7 @@ E_DIR="$(seed_session "$E_REPO" "task-e" "in_progress")"
 # held by a genuinely DIFFERENT actor ("actor-other-session"/"actor-other-host") — the real
 # foreign-holder differential this scenario is about.
 E_SESSION_ID="eval-e-session-$$"
-E_ACTOR_TRIPLE="claude-code:${E_SESSION_ID}:${REAL_HOSTNAME}"
+E_ACTOR_TRIPLE="claude-code:${E_SESSION_ID}:${DERIVED_HOST}"
 seed_current_pointer "$E_REPO" "task-e" "$E_ACTOR_TRIPLE"
 seed_assignment_claim "$E_REPO" "task-e" "claude-code" "actor-other-session" "actor-other-host"
 
@@ -497,7 +491,7 @@ seed_liveness_claim "$F1_REPO" "task-f1" "claude-code:sess-f1:host-f1" "2026-06-
 # reachability for F1's own session, not stale ownership semantics — without this seed the Stop
 # hook never gets far enough to exercise the missing-build/ code path at all).
 F1_SESSION_ID="eval-f1-session-$$"
-F1_ACTOR_TRIPLE="claude-code:${F1_SESSION_ID}:${REAL_HOSTNAME}"
+F1_ACTOR_TRIPLE="claude-code:${F1_SESSION_ID}:${DERIVED_HOST}"
 seed_current_pointer "$F1_REPO" "task-f1" "$F1_ACTOR_TRIPLE"
 
 F1_OUT="$(STOP_HOOK_OVERRIDE="$F1_PKG_ROOT/scripts/hooks/stop-goal-fit.js" call_stop_hook "$F1_REPO" "{\"CLAUDE_CODE_SESSION_ID\":\"$F1_SESSION_ID\"}" 2>"$TMPDIR_EVAL/f1.err")"
@@ -520,7 +514,7 @@ seed_session "$F2_REPO" "task-f2" "in_progress" > /dev/null
 # reading the corrupt assignment record below (not short-circuited by the outer "no artifactDir
 # at all" early-return, which would fail open for an unrelated reason).
 F2_SESSION_ID="eval-f2-session-$$"
-F2_ACTOR_TRIPLE="claude-code:${F2_SESSION_ID}:${REAL_HOSTNAME}"
+F2_ACTOR_TRIPLE="claude-code:${F2_SESSION_ID}:${DERIVED_HOST}"
 seed_current_pointer "$F2_REPO" "task-f2" "$F2_ACTOR_TRIPLE"
 seed_liveness_claim "$F2_REPO" "task-f2" "$F2_ACTOR_TRIPLE" "2026-06-25T09:00:00.000Z"
 mkdir -p "$F2_REPO/.kontourai/flow-agents/assignment"
@@ -566,9 +560,9 @@ G_ENV_JSON="{\"CLAUDE_CODE_SESSION_ID\":\"$G_SESSION_ID\"}"
 # #440: G owns task-g — own per-actor current pointer, keyed to the SAME stable actor triple G
 # already uses for its liveness/assignment claims (FIXTURE-GAP: this scenario asserts real
 # idempotent-release behavior for G's own session).
-seed_current_pointer "$G_REPO" "task-g" "claude-code:${G_SESSION_ID}:${REAL_HOSTNAME}"
-seed_liveness_claim "$G_REPO" "task-g" "claude-code:${G_SESSION_ID}:${REAL_HOSTNAME}" "2026-06-25T09:00:00.000Z"
-seed_assignment_claim "$G_REPO" "task-g" "claude-code" "$G_SESSION_ID" "$REAL_HOSTNAME"
+seed_current_pointer "$G_REPO" "task-g" "claude-code:${G_SESSION_ID}:${DERIVED_HOST}"
+seed_liveness_claim "$G_REPO" "task-g" "claude-code:${G_SESSION_ID}:${DERIVED_HOST}" "2026-06-25T09:00:00.000Z"
+seed_assignment_claim "$G_REPO" "task-g" "claude-code" "$G_SESSION_ID" "$DERIVED_HOST"
 
 call_stop_hook "$G_REPO" "$G_ENV_JSON" > /dev/null 2>"$TMPDIR_EVAL/g1.err"
 G1_STATUS=$?
@@ -605,7 +599,7 @@ seed_session "$H1_REPO" "task-h1" "in_progress" > /dev/null
 # Task A regression lock; not stale ownership semantics).
 seed_current_pointer "$H1_REPO" "task-h1" "canonical-x"
 seed_liveness_claim "$H1_REPO" "task-h1" "canonical-x" "2026-06-25T09:00:00.000Z"
-# runtime/host mirror what the Stop hook itself would derive (detectRuntime + os.hostname())
+# runtime/host mirror what the Stop hook itself would derive (detectRuntime + ACTOR_HOST)
 # under a plain env with no runtime markers set — "unknown" runtime, real hostname — but the
 # EXACT triple values don't matter for this proof: actor_key is the canonical join key, and it
 # is seeded independently of whatever triple happens to be in `actor`.

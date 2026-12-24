@@ -78,12 +78,25 @@ function sessionIdentity(value: unknown): ReviewerSessionIdentity | null {
   return { session_ref: record.session_ref, session_ref_source: record.session_ref_source, ...(typeof record.resolved_by === "string" ? { resolved_by: record.resolved_by } : {}), ...(held.length ? { held_by_session_refs: held } : {}) };
 }
 
+/**
+ * Whether two refs name one session. A ref written before the host became a fixed word carries the
+ * computer's name instead, and a session never becomes its own independent reviewer by that change.
+ */
+export function isSameSessionRef(left: string, right: string): boolean {
+  if (left === right) return true;
+  const [fixed, other] = left.endsWith(FIXED_HOST) ? [left, right] : [right, left];
+  if (!fixed.endsWith(FIXED_HOST)) return false;
+  const session = fixed.slice(0, -FIXED_HOST.length + 1);
+  return other.startsWith(session) && !other.slice(session.length).includes(":");
+}
+const FIXED_HOST = ":this-host";
+
 /** The relation between the reviewer and the implementer, computed in hachure-org/spec#37's order. */
 export function reviewerVerifierRelation(recorded: unknown): VerifierRelation {
   const record = recorded && typeof recorded === "object" && !Array.isArray(recorded) ? recorded as Record<string, unknown> : {};
   const reviewer = sessionIdentity(record.reviewer);
   const implementer = sessionIdentity(record.implementer);
-  if (reviewer && implementer && (reviewer.session_ref === implementer.session_ref || (implementer.held_by_session_refs ?? []).includes(reviewer.session_ref))) return "same-session";
+  if (reviewer && implementer && [implementer.session_ref, ...(implementer.held_by_session_refs ?? [])].some((ref) => isSameSessionRef(ref, reviewer.session_ref))) return "same-session";
   return "undetermined";
 }
 

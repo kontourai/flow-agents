@@ -308,6 +308,35 @@ else
   _fail "legacy unknown:anc-* compatibility failed"
 fi
 
+# 14. A derived actor names the work, never the computer, in every tier.
+if node - "$MODULE" <<'NODE'
+const os = require("os");
+const { resolveActorIdentity } = require(process.argv[2]);
+const onHost = (name, env) => {
+  const real = os.hostname;
+  os.hostname = () => name;
+  try { return resolveActorIdentity(env); } finally { os.hostname = real; }
+};
+const tiers = {
+  "explicit-override": { FLOW_AGENTS_ACTOR: "my-actor" },
+  "runtime-session-id:claude-code": { CLAUDE_CODE_SESSION_ID: "sess-a" },
+  "ci-runtime:github-actions": { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "1", GITHUB_RUN_ATTEMPT: "1", GITHUB_JOB: "job" },
+  "process-ancestry": {},
+};
+for (const [source, env] of Object.entries(tiers)) {
+  const one = onHost("desk-of-someone", env);
+  const two = onHost("another-desk", env);
+  if (one.source !== source) throw new Error(`expected ${source}, got ${one.source}`);
+  if (/desk/.test(JSON.stringify([one, two]))) throw new Error(`the computer's name is in the actor: ${JSON.stringify(one)}`);
+  if (one.actorStruct.host !== "this-host") throw new Error(`unexpected host: ${JSON.stringify(one)}`);
+}
+NODE
+then
+  _pass "a derived actor never carries the computer's name"
+else
+  _fail "a derived actor carries the computer's name"
+fi
+
 if [[ "$errors" -eq 0 ]]; then
   echo "Actor identity resolver integration passed."
   exit 0

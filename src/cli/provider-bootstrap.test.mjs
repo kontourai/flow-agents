@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
@@ -1267,7 +1266,7 @@ test("headless init can establish all provider settings in the installed project
   fs.mkdirSync(sessionDir, { recursive: true });
   fs.writeFileSync(path.join(sessionDir, `${slug}--pull-work.md`), `# Pull Work\n\nSelected Work Item: ${workItem}\n`);
   fs.writeFileSync(actorFile, JSON.stringify({
-    runtime: "explicit-override", session_id: actorKey, host: os.hostname(), human: null,
+    runtime: "explicit-override", session_id: actorKey, host: "this-host", human: null,
   }));
   fs.writeFileSync(inputFile, JSON.stringify({
     repo: assignment.provider.repo,
