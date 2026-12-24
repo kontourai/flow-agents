@@ -362,3 +362,49 @@ test("takeover-preflight (the CLI) earns each action from the contract's takeove
     assert.deepEqual([free.ok, free.action, free.effective_state], [true, "claim", "free"]);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+// ─── Claim files stay on the computer they were written on ──────────────────────────────────────
+
+test("a first claim keeps its file out of the repository, and never touches a rule that is there", () => {
+  const project = makeFixtureDir("assignment-ignore-");
+  const elsewhere = makeFixtureDir("assignment-custom-root-");
+  try {
+    const git = (...args) => execFileSync("git", ["-C", project, ...args], { encoding: "utf8" });
+    git("init", "-q");
+    const meta = { ttlSeconds: 1800, branch: "agent/a/x", artifactDir: ".kontourai/flow-agents/x" };
+    const provider = createLocalFileAssignmentProvider(path.join(project, ".kontourai", "flow-agents"));
+    provider.claim("x", AGENT, meta);
+    assert.equal(git("status", "--porcelain", "--untracked-files=all").trim(), "?? .kontourai/.gitignore");
+
+    const rule = path.join(project, ".kontourai", ".gitignore");
+    fs.writeFileSync(rule, "# ours\n");
+    provider.claim("y", AGENT, meta);
+    assert.equal(fs.readFileSync(rule, "utf8"), "# ours\n");
+
+    // A root a host chose for itself gets no rule beside it.
+    createLocalFileAssignmentProvider(elsewhere).claim("x", AGENT, meta);
+    assert.deepEqual(fs.readdirSync(path.dirname(elsewhere)).filter((name) => name === ".kontourai" || name === ".gitignore"), []);
+  } finally {
+    fs.rmSync(project, { recursive: true, force: true });
+    fs.rmSync(elsewhere, { recursive: true, force: true });
+  }
+});
+
+test("a claim written with another host value is read, taken over once stale, and released by its own holder", () => {
+  const root = makeFixtureDir("assignment-older-host-");
+  try {
+    const provider = createLocalFileAssignmentProvider(root);
+    const older = { runtime: "claude-code", session_id: "session-a", host: "some-computer.local", human: null };
+    const now = { ...older, session_id: "session-b", host: "this-host" };
+    const meta = { ttlSeconds: 1800, branch: "agent/a/x", artifactDir: ".kontourai/flow-agents/x", actorKey: serializeActor(older) };
+    provider.claim("old", older, meta);
+    const seen = provider.status("old");
+    assert.equal(seen.record.actor.host, "some-computer.local");
+    assert.equal(computeEffectiveState(seen, [], serializeActor(now), NOW).effective_state, "reclaimable");
+    provider.supersede("old", older, now, { ...meta, actorKey: serializeActor(now) });
+    assert.equal(provider.status("old").record.actor.host, "this-host");
+    provider.claim("mine", older, meta);
+    provider.release("mine", older, { actorKey: serializeActor(older) });
+    assert.equal(provider.status("mine").record?.status ?? "released", "released");
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

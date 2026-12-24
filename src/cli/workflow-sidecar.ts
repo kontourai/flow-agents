@@ -546,7 +546,7 @@ function resolveEnsureSessionActor(p: ReturnType<typeof parseArgs>): { actorStru
   }
   const explicitActor = explicitActorRaw ? helper.sanitizeSegment(explicitActorRaw) : "";
   const resolved = explicitActor
-    ? { actor: explicitActor, source: "explicit-override", actorStruct: { runtime: "explicit-override", session_id: explicitActor, host: os.hostname() } }
+    ? { actor: explicitActor, source: "explicit-override", actorStruct: { runtime: "explicit-override", session_id: explicitActor, host: helper.ACTOR_HOST } }
     : helper.resolveActorIdentity(process.env);
   const unresolved = helper.isUnresolvedActor(resolved.actor);
   const branchActorKey = unresolved ? `unknown-actor-${unknownDisambiguator(resolved.actor)}` : resolved.actor;
@@ -555,7 +555,7 @@ function resolveEnsureSessionActor(p: ReturnType<typeof parseArgs>): { actorStru
     // Design Decision 4 (unchanged): never hard-fail session creation on actor ambiguity. No real
     // ActorStruct exists for "unresolved" — the guard (ensureSession) is responsible for skipping
     // the ownership guard entirely when unresolved, rather than claiming under a synthetic identity.
-    return { actorStruct: { runtime: "unresolved", session_id: branchActorKey, host: os.hostname() }, actorKey: resolved.actor, branchActorKey, unresolved: true };
+    return { actorStruct: { runtime: "unresolved", session_id: branchActorKey, host: helper.ACTOR_HOST }, actorKey: resolved.actor, branchActorKey, unresolved: true };
   }
 
   if (!resolved.actorStruct) die("ensure-session could not resolve a canonical actor struct");
@@ -2991,7 +2991,7 @@ function enforceEnsureSessionOwnership(
       const holderActor = sanitize(effective.holder?.actor ?? "unknown");
       const claimedAtSuffix = effective.holder?.last_at ? ` (claimed_at ${sanitize(effective.holder.last_at)})` : "";
       if (!p.flags.has("supersede-stale")) {
-        die(`ensure-session refused: subject ${sanitize(slug)}'s existing claim (held by ${holderActor}${claimedAtSuffix}) is stale. Pass --supersede-stale to take it over explicitly.`);
+        die(`ensure-session refused: subject ${sanitize(slug)}'s existing claim (held by ${holderActor}${claimedAtSuffix}) is stale. If that session has ended, free its claim with \`flow-agents assignment-provider release --provider local-file --artifact-root ${JSON.stringify(root)} --subject-id ${sanitize(slug)} --reason "<why>"\` and run this again. (\`ensure-session\` run directly also takes it over with --supersede-stale.)`);
       }
       const assignment = readLocalAssignmentStatus(root, slug);
       const fromActor = assignment.record?.actor;
@@ -3177,6 +3177,7 @@ async function ensureSession(p: ReturnType<typeof parseArgs>, allowCanonicalFlow
   // any directory/file is created — a refusal must never leave a stray empty session dir. Reused
   // below (writeCurrent's per-actor dual-write) so the branch-naming actor and the
   // assignment-claim actor are always the same identity.
+  loadActorIdentityHelper().continueOlderRun(root, slug);
   const actorResolution = resolveEnsureSessionActor(p);
   // #1341: a flow gets provider-ownership validation because it SELECTS A WORK ITEM, not because
   // it is named `builder.build`. The literal that used to stand here silently disabled five
@@ -9350,6 +9351,8 @@ export const LIVENESS_TERMINAL = new Set(["delivered", "canceled", "accepted", "
 function loadActorIdentityHelper(): {
   resolveActor: (env: NodeJS.ProcessEnv) => { actor: string; source: string };
   resolveActorIdentity: (env: NodeJS.ProcessEnv) => { actor: string; source: string; actorStruct: ActorStruct | null };
+  ACTOR_HOST: string;
+  continueOlderRun: (artifactRoot: string, slug: string) => void;
   sanitizeSegment: (value: unknown) => string;
   isUnresolvedActor: (actor: string) => boolean;
   // #291 Wave 2 Task 2.1: widened (additive only — every existing caller above keeps using only
@@ -9365,6 +9368,8 @@ function loadActorIdentityHelper(): {
   return _req(helperPath) as {
     resolveActor: (env: NodeJS.ProcessEnv) => { actor: string; source: string };
     resolveActorIdentity: (env: NodeJS.ProcessEnv) => { actor: string; source: string; actorStruct: ActorStruct | null };
+    ACTOR_HOST: string;
+    continueOlderRun: (artifactRoot: string, slug: string) => void;
     sanitizeSegment: (value: unknown) => string;
     isUnresolvedActor: (actor: string) => boolean;
     serializeActor: (actor: Partial<ActorStruct> | undefined) => string;
