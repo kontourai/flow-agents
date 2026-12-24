@@ -468,7 +468,7 @@
     "@kontourai/surface-knowledge": "npm:@kontourai/surface@6.3.0",
     "@kontourai/survey": "9.0.0",
     "@kontourai/thread": "0.7.0",
-    "@kontourai/traverse": "5.0.3",
+    "@kontourai/traverse": "5.1.7",
     "esbuild": "0.28.2",
     "yaml": "2.9.1"
   },
