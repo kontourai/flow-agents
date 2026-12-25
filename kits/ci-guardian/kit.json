@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "id": "ci-guardian",
+  "name": "CI Guardian Kit",
+  "product_name": "CI Guardian Kit",
+  "description": "Standalone Flow Kit for reactive trunk/CI self-healing (detect -> confirm -> remediate -> verify_pr -> verify_main_green) with flake filtering, bounded fix-forward route-backs escalating to clean git revert, human exceptions, and portable continuation.",
+  "first_party": true,
+  "flows": [
+    {
+      "id": "ci-guardian.ci-guardian",
+      "path": "flows/ci-guardian.flow.json",
+      "description": "Reactive trunk/CI self-healing flow bound to a ci-incident/v1 episode: detect failing main SHA, confirm determinism via plumb confirm (short-circuiting flakes), remediate via fix-forward or revert with max_attempts: 2 escalating to revert, verify PR checks and merge receipt, and verify post-merge main CI green."
+    }
+  ],
+  "skills": [
+    {
+      "id": "ci-guardian.triage-main-failure",
+      "path": "skills/triage-main-failure/SKILL.md",
+      "description": "Bisect lastGreenSha..headSha, classify flake vs deterministic regression, and record plumb confirm evidence before editing code."
+    },
+    {
+      "id": "ci-guardian.remediate-trunk",
+      "path": "skills/remediate-trunk/SKILL.md",
+      "description": "Choose small deterministic fix-forward vs immediate clean git revert PR, never force-push, and verify PR merge and post-merge main green."
+    }
+  ],
+  "docs": [
+    {
+      "id": "ci-guardian.readme",
+      "path": "docs/README.md",
+      "description": "Operator and CI guide for running CI Guardian headlessly in GitHub Actions or via pluggable local-worker claim handoff."
+    }
+  ],
+  "agent_spawn_triggers": [
+    {
+      "id": "ci-guardian-main-failure",
+      "description": "Escalates a failing post-merge main CI run to a headless CI Guardian flow run.",
+      "spawns_agent_runs": true,
+      "guards": {
+        "dedup_key": "repo+branch+head-sha+failure-signature",
+        "cooldown_seconds": 900,
+        "daily_cap": 20,
+        "max_concurrent": 1
+      }
+    }
+  ]
+}

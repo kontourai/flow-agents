@@ -125,8 +125,10 @@ Primary tools: public `flow-agents workflow`, `trust.bundle`, artifact validatio
 | knowledge-capture | kits/knowledge/skills/knowledge-capture/SKILL.md | Save durable knowledge, lightweight pointers, user corrections, decisions, lessons, relationship context, or source references into the knowledge base. Use when the user says save, remember, capture, file this, bookmark context, or when... |
 | observe-work | kits/builder/skills/observe-work/SKILL.md | Observe-and-remind Builder profile: write the plan and acceptance.json as files, work freely, and let the Stop hook remind you of exactly what is unmet. |
 | pickup-probe | kits/builder/skills/pickup-probe/SKILL.md | Provider-grounded pickup probe used at the Builder design-probe step before planning. |
+| remediate-trunk | kits/ci-guardian/skills/remediate-trunk/SKILL.md | Remediate a confirmed trunk/main CI regression for the CI Guardian flow: choose small deterministic fix-forward vs immediate clean git revert PR, enforce bounded route-backs (max_attempts: 2 escalating to revert), never force-push, and v... |
 | review-existing | kits/builder/skills/review-existing/SKILL.md | Record an existing exact-head change as pre-existing implementation for a builder.review-existing or builder.deliver-existing run; no implementation claim. |
 | search-first | skills/search-first/SKILL.md | Research-before-coding workflow. Search for existing tools, libraries, and patterns before writing custom code. |
+| triage-main-failure | kits/ci-guardian/skills/triage-main-failure/SKILL.md | Triage a red trunk/main CI failure for the CI Guardian flow: normalize the ci-incident/v1 packet, bisect lastGreenSha..headSha, run plumb confirm discipline, and classify deterministic regression vs flake vs inconclusive before editing c... |
 
 ## Agents
 

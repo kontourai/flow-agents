@@ -8,6 +8,12 @@
       "description": "Flow-backed shaping, planning, build, verification, merge readiness, pull request readiness, and learning workflows."
     },
     {
+      "id": "ci-guardian",
+      "name": "CI Guardian Kit",
+      "path": "kits/ci-guardian",
+      "description": "Standalone reactive trunk/CI self-healing kit (detect -> confirm -> remediate -> verify_pr -> verify_main_green) with flake filtering, bounded fix-forward route-backs escalating to clean git revert, and portable continuation."
+    },
+    {
       "id": "knowledge",
       "name": "Knowledge Kit",
       "path": "kits/knowledge",

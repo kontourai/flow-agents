@@ -1,0 +1,211 @@
+{
+  "id": "ci-guardian.ci-guardian",
+  "version": "1.0",
+  "steps": [
+    { "id": "detect", "next": "confirm" },
+    { "id": "confirm", "next": "remediate" },
+    { "id": "remediate", "next": "verify_pr" },
+    { "id": "revert", "next": "verify_pr" },
+    { "id": "verify_pr", "next": "verify_main_green" },
+    { "id": "verify_main_green", "next": null },
+    { "id": "flake_recorded", "next": null }
+  ],
+  "gates": {
+    "detect-gate": {
+      "step": "detect",
+      "expects": [
+        {
+          "id": "ci-incident-packet",
+          "kind": "trust.bundle",
+          "required": true,
+          "description": "Normalized ci-incident/v1 incident packet with headSha, lastGreenSha, failed jobs, and suspect commits in lastGreenSha..headSha.",
+          "explore_hint": "Attach a Surface trust bundle carrying a verified ci.incident claim bound to the ci-incident/v1 subject (headSha, lastGreenSha, failed jobs, suspect commits).",
+          "bundle_claim": {
+            "claimType": "ci.incident",
+            "subjectType": "ci-incident",
+            "accepted_statuses": ["verified"]
+          }
+        }
+      ],
+      "on_route_back": {
+        "missing_evidence": "detect",
+        "default": "detect"
+      },
+      "route_back_policy": {
+        "max_attempts": 2,
+        "on_exceeded": "block"
+      }
+    },
+    "confirm-gate": {
+      "step": "confirm",
+      "expects": [
+        {
+          "id": "plumb-confirm-verdict",
+          "kind": "trust.bundle",
+          "required": true,
+          "description": "Confirmation verdict from plumb confirm (reproduced vs not-reproduced vs inconclusive) filtering flakes before editing code. A not-reproduced flake routes to flake_recorded; an inconclusive verdict may block for human Exception.",
+          "explore_hint": "Run plumb confirm on the failing check at headSha. Attach a verified plumb.confirm claim when reproduced, fail with route_reason=not_reproduced for flakes, or request a human Exception when inconclusive.",
+          "bundle_claim": {
+            "claimType": "plumb.confirm",
+            "subjectType": "ci-incident",
+            "accepted_statuses": ["verified"]
+          }
+        }
+      ],
+      "on_route_back": {
+        "not_reproduced": "flake_recorded",
+        "inconclusive": "confirm",
+        "missing_evidence": "confirm",
+        "default": "confirm"
+      },
+      "route_back_policy": {
+        "max_attempts": 2,
+        "on_exceeded": "block"
+      }
+    },
+    "flake-recorded-gate": {
+      "step": "flake_recorded",
+      "expects": [
+        {
+          "id": "flake-closure-record",
+          "kind": "trust.bundle",
+          "required": true,
+          "description": "Terminal flake-recorded closure proving the failure was not-reproduced and logged (rerun or flake record) without editing code.",
+          "explore_hint": "Attach a verified ci.flake.recorded claim citing the plumb confirm not-reproduced verdict and rerun or flake-tracker reference.",
+          "bundle_claim": {
+            "claimType": "ci.flake.recorded",
+            "subjectType": "ci-incident",
+            "accepted_statuses": ["verified"]
+          }
+        }
+      ],
+      "on_route_back": {
+        "missing_evidence": "flake_recorded",
+        "default": "flake_recorded"
+      },
+      "route_back_policy": {
+        "max_attempts": 2,
+        "on_exceeded": "block"
+      }
+    },
+    "remediate-gate": {
+      "step": "remediate",
+      "expects": [
+        {
+          "id": "remediation-change",
+          "kind": "trust.bundle",
+          "required": true,
+          "description": "Remediation PR opened with either a small deterministic fix-forward or a clean git revert for the offending commit, verified locally without force-pushing.",
+          "explore_hint": "Open a remediation PR (fix-forward or clean git revert) and attach a verified ci.remediation claim. Failed fix-forward attempts route back to remediate up to max_attempts: 2 before escalating to revert.",
+          "bundle_claim": {
+            "claimType": "ci.remediation",
+            "subjectType": "ci-incident",
+            "accepted_statuses": ["verified"]
+          }
+        }
+      ],
+      "on_route_back": {
+        "fix_failed": "remediate",
+        "revert_required": "revert",
+        "missing_evidence": "remediate",
+        "default": "remediate"
+      },
+      "route_back_policy": {
+        "max_attempts": 2,
+        "on_exceeded": "revert"
+      }
+    },
+    "revert-gate": {
+      "step": "revert",
+      "expects": [
+        {
+          "id": "revert-pr-opened",
+          "kind": "trust.bundle",
+          "required": true,
+          "description": "Clean git revert PR opened for the offending commit(s) targeting main without force-pushing.",
+          "explore_hint": "Create a clean git revert branch and PR for the offending commit(s), verify locally, and attach a verified ci.remediation.revert claim.",
+          "bundle_claim": {
+            "claimType": "ci.remediation.revert",
+            "subjectType": "ci-incident",
+            "accepted_statuses": ["verified"]
+          }
+        }
+      ],
+      "on_route_back": {
+        "revert_conflict": "revert",
+        "missing_evidence": "revert",
+        "default": "revert"
+      },
+      "route_back_policy": {
+        "max_attempts": 2,
+        "on_exceeded": "block"
+      }
+    },
+    "verify-pr-gate": {
+      "step": "verify_pr",
+      "expects": [
+        {
+          "id": "pr-checks-green",
+          "kind": "trust.bundle",
+          "required": true,
+          "description": "All required pull request checks are green for the remediation or revert PR head SHA.",
+          "explore_hint": "Wait for required PR checks to pass on the remediation or revert PR head SHA and attach a verified ci.pr.checks claim.",
+          "bundle_claim": {
+            "claimType": "ci.pr.checks",
+            "subjectType": "ci-incident",
+            "accepted_statuses": ["verified"]
+          }
+        },
+        {
+          "id": "pr-merge-receipt",
+          "kind": "trust.bundle",
+          "required": true,
+          "description": "Remediation or revert PR merged cleanly into main with a recorded resulting merge SHA.",
+          "explore_hint": "Record the PR merge receipt (PR number, merge strategy, resulting main SHA) as a verified ci.pr.merged claim.",
+          "bundle_claim": {
+            "claimType": "ci.pr.merged",
+            "subjectType": "ci-incident",
+            "accepted_statuses": ["verified"]
+          }
+        }
+      ],
+      "on_route_back": {
+        "fix_failed": "remediate",
+        "pr_checks_failed": "remediate",
+        "revert_required": "revert",
+        "missing_evidence": "verify_pr",
+        "default": "remediate"
+      },
+      "route_back_policy": {
+        "max_attempts": 2,
+        "on_exceeded": "block"
+      }
+    },
+    "verify-main-green-gate": {
+      "step": "verify_main_green",
+      "expects": [
+        {
+          "id": "main-ci-green",
+          "kind": "trust.bundle",
+          "required": true,
+          "description": "Post-merge main push CI checks are green for the resulting SHA after the remediation or revert PR landed.",
+          "explore_hint": "Observe the post-merge main workflow run for the resulting merge SHA and attach a verified ci.main.green claim.",
+          "bundle_claim": {
+            "claimType": "ci.main.green",
+            "subjectType": "ci-incident",
+            "accepted_statuses": ["verified"]
+          }
+        }
+      ],
+      "on_route_back": {
+        "main_still_red": "revert",
+        "missing_evidence": "verify_main_green",
+        "default": "revert"
+      },
+      "route_back_policy": {
+        "max_attempts": 1,
+        "on_exceeded": "block"
+      }
+    }
+  }
+}

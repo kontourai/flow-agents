@@ -211,6 +211,42 @@
           "sha256": "dd62e34954e6504611b4db5325f9a6a597023aea2933b2bf8b3898b6d5570286"
         }
       ]
+    },
+    {
+      "id": "ci-guardian-kit-developer-architecture",
+      "reviewedAt": "2026-12-25T19:19:54Z",
+      "note": "src/cli/ci-guardian-kit.test.mjs is a new unit and integration test file that validates the standalone kits/ci-guardian Flow Kit (container, FlowDefinition schema, Flow Agents extension/catalog validation, fix-forward happy path, flake not-reproduced short-circuit, human Exception, remediate route-back exhaustion escalating to revert, and portable run continuation). It adds no runtime module, CLI command, package export, dependency, or bundle-packaging change. docs/developer-architecture.md covers package layout, exports, build/packaging, ownership boundaries, and runtime architecture and does not enumerate individual kit test files, so every statement in it remains accurate.",
+      "limits": "Complete local source and document byte review plus local test execution only; does not establish live GitHub Actions or hosted CI execution.",
+      "inputs": [
+        {
+          "path": "src/cli/ci-guardian-kit.test.mjs",
+          "sha256": "3d705c5c4dac2712df517b4167089e387700242aa9d97bff25a20fdaf58c40e5"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "docs/developer-architecture.md",
+          "sha256": "d05e3b4bf656c168999b4bb124870f18976a257eae6650aa6061616d36af421e"
+        }
+      ]
+    },
+    {
+      "id": "ci-guardian-kit-flow-kit-repository-contract",
+      "reviewedAt": "2026-12-25T19:19:54Z",
+      "note": "kits/catalog.json adds a fourth built-in kit entry for ci-guardian (path kits/ci-guardian) using the unchanged catalog entry schema. docs/flow-kit-repository-contract.md specifies the kit repository contract, manifest schema, path rules, local/git install, activation, and provisioning mechanics without enumerating individual built-in catalog kits (which are listed in docs/architecture-engine-and-kits.md, updated in this change), so every statement in it remains accurate.",
+      "limits": "Complete local source and document byte review plus local validation/activation checks only; does not establish remote Git install or hosted CI execution.",
+      "inputs": [
+        {
+          "path": "kits/catalog.json",
+          "sha256": "dc16e80f168a4536507e87bd01f53e2fd811526f9a18d9554b8ad13cd66101db"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "docs/flow-kit-repository-contract.md",
+          "sha256": "54724ea6ebff7aba68d30e9b02b93165df607468d7a25f576f2bbd32a5e3bd48"
+        }
+      ]
     }
   ]
 }

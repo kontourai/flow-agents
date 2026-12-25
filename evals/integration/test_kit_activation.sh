@@ -129,7 +129,7 @@ const fs = require("node:fs");
 const record = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 if (!Array.isArray(record.active_kits)) throw new Error("active_kits missing or not an array");
 const ids = record.active_kits.map((k) => k.id).sort();
-const expected = ["builder", "knowledge", "release-evidence"];
+const expected = ["builder", "ci-guardian", "knowledge", "release-evidence"];
 if (JSON.stringify(ids) !== JSON.stringify(expected)) throw new Error("unexpected active_kits ids: " + JSON.stringify(ids));
 for (const entry of record.active_kits) {
   if (typeof entry.version !== "string" || !entry.version) throw new Error("entry missing version: " + JSON.stringify(entry));
@@ -141,7 +141,7 @@ if (!Array.isArray(record.active_kit_ids)) throw new Error("active_kit_ids field
 console.log("ok");
 NODE
 then
-  _pass "global install: active_kits records all 3 built-in kits with valid {id,version,activated_at,scope=global}"
+  _pass "global install: active_kits records all 4 built-in kits with valid {id,version,activated_at,scope=global}"
 else
   _fail "global install: active_kits shape/content wrong"
 fi
@@ -159,12 +159,12 @@ if node - "$PROJECT_DEST/.flow-agents/install.json" << 'NODE'
 const fs = require("node:fs");
 const record = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const ids = (record.active_kits || []).map((k) => k.id).sort();
-if (JSON.stringify(ids) !== JSON.stringify(["builder", "knowledge", "release-evidence"])) throw new Error("unexpected ids: " + JSON.stringify(ids));
+if (JSON.stringify(ids) !== JSON.stringify(["builder", "ci-guardian", "knowledge", "release-evidence"])) throw new Error("unexpected ids: " + JSON.stringify(ids));
 if (record.active_kits.some((k) => k.scope !== "project")) throw new Error("expected scope=project for every entry");
 console.log("ok");
 NODE
 then
-  _pass "project-scoped install: active_kits records all 3 built-in kits with scope=project"
+  _pass "project-scoped install: active_kits records all 4 built-in kits with scope=project"
 else
   _fail "project-scoped install: active_kits shape/content wrong"
 fi
@@ -271,11 +271,11 @@ if node - "$DEACT_HOME/.claude/.flow-agents/install.json" << 'NODE'
 const fs = require("node:fs");
 const record = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const ids = record.active_kits.map((k) => k.id).sort();
-if (JSON.stringify(ids) !== JSON.stringify(["builder", "knowledge", "release-evidence"])) throw new Error("unexpected ids: " + JSON.stringify(ids));
+if (JSON.stringify(ids) !== JSON.stringify(["builder", "ci-guardian", "knowledge", "release-evidence"])) throw new Error("unexpected ids: " + JSON.stringify(ids));
 console.log("ok");
 NODE
 then
-  _pass "activate builder: active_kits restored to all 3 kits"
+  _pass "activate builder: active_kits restored to all 4 kits"
 else
   _fail "activate builder: active_kits not restored"
 fi

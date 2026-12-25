@@ -31,11 +31,12 @@ The important boundary: the engine owns the generic process machinery, not the d
 
 A kit is a declared bundle. The catalog names available kits; each kit's manifest declares its own assets.
 
-Today `kits/catalog.json` registers three built-in examples, while product kits may live in their owning repositories:
+Today `kits/catalog.json` registers four built-in examples, while product kits may live in their owning repositories:
 
 | Kit | Manifest | What it proves |
 | --- | --- | --- |
 | Builder Kit | `kits/builder/kit.json` | A full agent-facing delivery kit with shape/build/publish-learn flows, many skills, a dependency on Knowledge, and structured `workflow_triggers`. |
+| CI Guardian Kit | `kits/ci-guardian/kit.json` | A standalone reactive trunk/CI self-healing kit (`detect` -> `confirm` -> `remediate` -> `verify_pr` -> `verify_main_green`) with flake short-circuiting, bounded route-back escalation (`max_attempts: 2`, `on_exceeded: "revert"`), human exceptions, `agent_spawn_triggers` guards, and portable continuation for headless CI or local-worker handoff. |
 | Knowledge Kit | `kits/knowledge/kit.json` | A durable knowledge-store kit with many Flow Definitions, one agent skill, docs, adapters, providers, evals, and its own `workflow_triggers`. |
 | Release Evidence Kit | `kits/release-evidence/kit.json` | A minimal flows-only kit for agentless gate evaluation in CI. It has no skills and is not a Builder workflow. |
 | Veritas Governance Kit | `https://github.com/kontourai/veritas` | An external first-party kit installed from Git. It consumes the canonical Veritas readiness bundle without moving governance semantics into this engine. |
