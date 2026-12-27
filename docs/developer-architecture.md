@@ -334,7 +334,8 @@ controller explicitly adopts renewed authority. These additive modules preserve
 existing v2 entrypoints. The rounds controller composes
 Flow-owned scheduling rather than maintaining another ready-frontier model.
 
-The package and privileged lifecycle coordinator both pin Flow 6.0.0. The
+The package and privileged lifecycle coordinator both pin Flow 6.0.1. On Windows,
+Flow briefly retries the rename when a run ticket is busy. The
 coordinator's separate staged closure retains its complete npm lockfile and
 whole-closure digest; changing the package dependency alone cannot authorize a
 new reducer. A pin migration verifies the published release commit and reducer
