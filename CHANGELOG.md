@@ -1,5 +1,17 @@
 # Changelog
 
+## [11.5.1](https://github.com/kontourai/flow-agents/compare/v11.5.0...v11.5.1) (2026-12-28)
+
+
+### Fixes
+
+* Keep Windows runs moving when a ticket is briefly busy ([#1691](https://github.com/kontourai/flow-agents/issues/1691)) ([15edefe](https://github.com/kontourai/flow-agents/commit/15edefe4485e114a6cf289385c595a2c42b17b1c))
+
+
+### Documentation
+
+* synchronize the Veritas setup instructions for missing dependencies ([#1676](https://github.com/kontourai/flow-agents/issues/1676)) ([b1fde7a](https://github.com/kontourai/flow-agents/commit/b1fde7ad601f23be3f76f29d9289520594a4604a))
+
 ## [11.5.0](https://github.com/kontourai/flow-agents/compare/v11.4.0...v11.5.0) (2026-12-17)
 
 
