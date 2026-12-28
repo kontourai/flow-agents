@@ -1,8 +1,8 @@
 {
   "package": "@kontourai/flow",
-  "package_version": "6.0.0",
-  "release_commit": "5207bb6c0d4f1b14828c801d54539d3e451dee91",
-  "closure_sha256": "2d4163df6658046eaad68dab47ef186322871df413042e97bd096025b983109e",
+  "package_version": "6.0.1",
+  "release_commit": "61b17c450f7700c81fac74d4df927a6f534a564f",
+  "closure_sha256": "755e2a812ff0a2617a6985bb0a3ebda8719888fb9b64db2926a521bfb39cffbd",
   "reducer": {
     "artifact_id": "kontourai.flow.trust-attachment-reducer",
     "version": "2.0.0",
