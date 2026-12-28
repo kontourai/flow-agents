@@ -458,7 +458,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@kontourai/conduit": "0.8.0",
+    "@kontourai/conduit": "0.9.0",
     "@kontourai/datum": "0.8.1",
     "@kontourai/dispatch": "0.8.1",
     "@kontourai/ferry": "0.8.0",
