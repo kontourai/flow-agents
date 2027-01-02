@@ -214,8 +214,8 @@
     },
     {
       "id": "claim-host-developer-architecture",
-      "reviewedAt": "2026-12-24T18:20:38Z",
-      "note": "A session at work during an update goes on under the identity its run began with, and two refs of one session count as one session for reviews. A derived actor's host segment is now a fixed word, and a local claim writes the existing .kontourai ignore rule when a project has none. This guide describes modules, exports and layering. No module, export or import boundary changed: the local-file entry still reaches only node:crypto, node:fs and node:path. It does not state what the host segment holds or who writes the ignore rule.",
+      "reviewedAt": "2027-01-02T06:06:21Z",
+      "note": "Checked the architecture guide after the version 11.5.1 and Flow 6.0.1 updates. The local store now calls the existing ignore writer, which depends only on Node file and path utilities. Actor resolution and review use the existing assignment and reviewer modules. Their new handling of a running session changes neither the published package boundaries nor the coordinator's pinned closure.",
       "limits": "Source and document byte review only. Does not verify runtime behaviour, and does not review other documents that cover these files.",
       "inputs": [
         {
@@ -266,7 +266,7 @@
       "outputs": [
         {
           "path": "docs/developer-architecture.md",
-          "sha256": "d05e3b4bf656c168999b4bb124870f18976a257eae6650aa6061616d36af421e"
+          "sha256": "108fb810c788178952fabfb64a97ef0cad31b685482a961c7657155d36bc22d0"
         }
       ]
     },
@@ -342,8 +342,8 @@
     },
     {
       "id": "claim-host-builder-runtime",
-      "reviewedAt": "2026-12-24T18:20:38Z",
-      "note": "The three places that resolve the current assignment actor now say for which run, so that a run begun before the host became a fixed word is continued under the actor it is bound to. The rules this page states are unchanged: only the actor that holds the assignment changes the run, and the run stays bound to that actor.",
+      "reviewedAt": "2027-01-02T06:06:21Z",
+      "note": "Checked all three assignment actor lookups against the run ownership, resume and publication rules. Passing the run context lets the session continue under its original actor, while the same actor still has to hold the assignment. This does not change how the coordinator stages the pinned Flow 6.0.1 reducer.",
       "limits": "Source and document byte review only. Does not verify runtime behaviour, and does not review other documents that cover these files.",
       "inputs": [
         {
@@ -354,7 +354,7 @@
       "outputs": [
         {
           "path": "docs/spec/builder-flow-runtime.md",
-          "sha256": "37cca4116d6dc8ea4439d8062b35858fc4e643bb9f21c32f0186f6bf07e45a68"
+          "sha256": "5a8ec3f0c4989d63f3a15031e90c083dfcd9976476ed256d0b132c23bbfbf959"
         }
       ]
     }
