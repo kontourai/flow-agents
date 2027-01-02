@@ -484,9 +484,8 @@ git -C "$GITHUB_PROJECT" symbolic-ref HEAD "refs/heads/agent/$GITHUB_ACTOR_KEY/$
 
 node - "$TMPDIR_EVAL/github-actor.json" <<'NODE'
 const fs = require('node:fs');
-const os = require('node:os');
 fs.writeFileSync(process.argv[2], JSON.stringify({
-  runtime: 'explicit-override', session_id: 'github-runtime-actor', host: os.hostname(), human: null,
+  runtime: 'explicit-override', session_id: 'github-runtime-actor', host: 'this-host', human: null,
 }, null, 2));
 NODE
 cat > "$TMPDIR_EVAL/github-render-input.json" <<JSON

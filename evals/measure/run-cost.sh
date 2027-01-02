@@ -11,6 +11,8 @@
 # measurement taken inside the developing repo would have reported everything healthy.
 #
 # Usage: run-cost.sh [--json]
+# RUN_COST_START_NODE_OPTIONS: node options for `workflow start` alone, to begin the run as another
+# version and go on as this one (src/cli/session-continues-after-update.test.mjs).
 set -uo pipefail
 unset FLOW_AGENTS_ACTOR CLAUDE_CODE_SESSION_ID CODEX_THREAD_ID
 export CODEX_SESSION_ID=run-cost-fixture
@@ -82,7 +84,7 @@ fa() { # key, then argv
   return $code
 }
 
-fa start workflow start --flow builder.build --work-item 'wedge:run-cost' --assignment-provider local-file || {
+NODE_OPTIONS="${RUN_COST_START_NODE_OPTIONS:-}" fa start workflow start --flow builder.build --work-item 'wedge:run-cost' --assignment-provider local-file || {
   # Review: without this, a failed start produced a full report and exit 0 — an invalid
   # measurement presented as a valid one. Refusals DURING the run are data; a run that
   # never started is not a run.

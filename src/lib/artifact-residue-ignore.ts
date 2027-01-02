@@ -9,7 +9,8 @@ import * as path from "node:path";
  * including ones where this kit was never installed. Without the rule, a read-only
  * command like `--help` leaves untracked residue that a developer can commit —
  * carrying their filesystem layout and session ids into whatever repository they
- * happened to be standing in.
+ * happened to be standing in. A claim writes the rule too, for the same reason: it can be
+ * the first thing recorded in a project that never ran `init`.
  */
 export function ensureArtifactResidueIgnored(dest: string): void {
   // At `.kontourai/`, not `.kontourai/flow-agents/`. Scoping it to the flow-agents
@@ -30,7 +31,7 @@ export function ensureArtifactResidueIgnored(dest: string): void {
   // project that genuinely wants to commit artifacts can delete or edit this file, which is
   // why it is never overwritten once present.
   const desired = [
-    "# Written by flow-agents init (#1264).",
+    "# Written by flow-agents (#1264).",
     "#",
     "# The evidence writer captures Git provenance AT COMMAND-EXECUTION TIME, from this",
     "# directory, while it is writing state.json, the command log and lock files. Without",
@@ -38,7 +39,7 @@ export function ensureArtifactResidueIgnored(dest: string): void {
     "# observation -- with an error naming the precondition, not the cause.",
     "#",
     "# Run state is regenerable local evidence, not source. To commit artifacts anyway,",
-    "# edit or delete this file; init will not recreate it.",
+    "# edit this file; flow-agents never overwrites it.",
     "*",
     "!.gitignore",
     "",
@@ -54,7 +55,7 @@ export function ensureArtifactResidueIgnored(dest: string): void {
     // An existing file is the expected, silent case. Anything ELSE is reported: review
     // flagged the original bare catch as broad enough to swallow a real defect.
     if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") {
-      console.error(`init: could not write ${ignorePath} (${(error as Error)?.message ?? error}); the evidence writer may refuse command evidence in this repo (#1264)`);
+      console.error(`flow-agents: could not write ${ignorePath} (${(error as Error)?.message ?? error}); the evidence writer may refuse command evidence in this repo (#1264)`);
     }
   }
 }

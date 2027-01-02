@@ -250,4 +250,4 @@ function publishActorWorkflowScope(artifactRoot, actorKey, activate = false) {
   });
 }
 
-module.exports = { hookArtifactRoots, resolveHookWorkflowScope, publishActorWorkflowScope };
+module.exports = { hookArtifactRoots, locatorRoot, resolveHookWorkflowScope, publishActorWorkflowScope };

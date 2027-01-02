@@ -13,7 +13,7 @@ import { parseKitFlowStepActions } from "../flow-kit/validate.js";
 import { MAX_CONTINUATION_TURN_RESULT_BYTES, createFileContinuationStore, driveBuilderFlowSession, withContinuationDriverLock } from "../continuation-driver.js";
 import { assertSourceHeadStartable, currentGateVisit, gateRequiresFailureRouteReason, inspectBuilderFlowSession, pinnedRunSourceHead, recoverBuilderFlowSession, syncBuilderFlowSession } from "../builder-flow-runtime.js";
 import { declaredCritiqueReviewerAssurance, declaredStepBindsInterface } from "../builder-gate-action-envelope.js";
-import { describeReviewerAssurance, reviewerAssuranceMeets, reviewerVerifierRelation, sessionRefSourceForActorSource, type ReviewerAssurance, type ReviewerAssuranceLevel } from "../lib/reviewer-assurance.js";
+import { describeReviewerAssurance, isSameSessionRef, reviewerAssuranceMeets, reviewerVerifierRelation, sessionRefSourceForActorSource, type ReviewerAssurance, type ReviewerAssuranceLevel } from "../lib/reviewer-assurance.js";
 import { buildUnsignedCritiqueResolutionAuthorization, buildUnsignedCritiqueResolutionHistoryRepairAuthorization, buildUnsignedExactCurrentCompletionRecoveryAuthorization, buildUnsignedProvisionalDeliveryAuthorization, buildUnsignedVerificationEvidenceResealAuthorization, critiqueResolutionHistoryBridgeDigest, type CritiqueResolutionHistoryRepairBridgeBindings } from "../builder-lifecycle-authority.js";
 import { flowAgentsPackageMetadata, flowAgentsPackageRoot, flowAgentsPackageVersion } from "../lib/package-version.js";
 import { pinnedFlowAgentsCommand } from "../lib/pinned-cli-command.js";
@@ -4020,7 +4020,7 @@ function assertDistinctReviewActor(sessionDir: string, slug: string): { caller: 
       : null,
   };
   // The holder's own coordination identity and the holder's runtime session are both same-session.
-  if (assignment.actor_key === caller.actorKey || reviewerVerifierRelation(reviewerAssurance) === "same-session") {
+  if (isSameSessionRef(String(assignment.actor_key), caller.actorKey) || reviewerVerifierRelation(reviewerAssurance) === "same-session") {
     throw new Error(
       "workflow critique requires a reviewer identity distinct from the active implementation assignment actor. " +
         "The reviewer resolves to the implementer's own session (relation same-session): an orchestrator that " +

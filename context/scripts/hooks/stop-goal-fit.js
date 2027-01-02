@@ -34,7 +34,6 @@
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
@@ -56,7 +55,7 @@ const {
   warnIfFailingOpenInsideGitTree,
 } = require('./lib/local-artifact-paths');
 const { withFlowRecoveryFenceReadAsync } = require('./lib/flow-recovery-fence');
-const { resolveActor, isUnresolvedActor, detectRuntime } = require('./lib/actor-identity.js');
+const { ACTOR_HOST, resolveActor, isUnresolvedActor, detectRuntime } = require('./lib/actor-identity.js');
 const { readCurrentPointer, readOwnCurrentPointer } = require('./lib/current-pointer.js');
 const { resolveHookWorkflowScope } = require('./lib/hook-workflow-scope.js');
 const { isRunnableCommandText, isAmbiguousAbsenceCommand } = require('./lib/runnable-command.js');
@@ -3581,7 +3580,7 @@ function releaseOnNonTerminalStop(root, artifactDir) {
           // equals the stored bare actor_key — and this hook would wrongly treat its own claim
           // as foreign (the #291 seam, relocated to the release path; see performLocalRelease's
           // doc comment in src/cli/assignment-provider.ts).
-          const releasedBy = { runtime: detectRuntime(process.env), session_id: actor, host: os.hostname(), human: null };
+          const releasedBy = { runtime: detectRuntime(process.env), session_id: actor, host: ACTOR_HOST, human: null };
           const artifactRoot = flowAgentsArtifactRoot(root);
           provider.performLocalRelease(artifactRoot, slug, releasedBy, {
             reason: 'stop-hook non-terminal release',

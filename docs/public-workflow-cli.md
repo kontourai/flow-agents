@@ -522,7 +522,7 @@ Before starting:
 
    `git rev-parse --git-path` finds the file in a linked worktree too, where `.git` is a file
    rather than a directory. The exclude file is shared by all worktrees of the repository. Commit
-   an ignore rule (for example the `.kontourai/.gitignore` that `init` writes) only if the
+   an ignore rule (for example the `.kontourai/.gitignore` that `init` and the first local claim write) only if the
    repository wants it anyway; a commit makes a new head, which is then the head you review.
 2. Select the Work Item and write `.kontourai/flow-agents/<slug>/<slug>--pull-work.md` naming its
    reference, as for `builder.build`.

@@ -39,6 +39,8 @@
  * long-uptime host. This is documented, not silently absorbed as "solved".
  *
  * Exports:
+ *   ACTOR_HOST               → the fixed `host` segment of a derived actor, never the computer's name
+ *   continueOlderRun(root, slug, env) → lets a released run this session began before be continued
  *   detectRuntime(env)       → "claude-code" | "codex" | "opencode" | "pi" | "unknown"
  *   runtimeSessionId(env)    → first non-empty runtime-native session id, else ""
  *   ancestorActorSeed()      → short opaque token from parent PID + start time, else ""
@@ -55,8 +57,95 @@
 
 const fs = require('fs');
 const os = require('os');
+const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
+
+/**
+ * The `host` segment of every actor this module derives. A claim names the work and the session
+ * doing it, not the computer: claim files live in the project folder and can end up in a
+ * repository. Uniqueness comes from the session id, or from the fallback's process start time.
+ * Records written before carry the computer's name here; see `olderActor`.
+ */
+const ACTOR_HOST = 'this-host';
+
+/** Sessions this process has found to continue under their older identity. */
+const olderSessions = new Set();
+const sessionOf = (struct) => JSON.stringify([struct.runtime, struct.session_id]);
+
+/** Finding the project's folder asks Git, and one hook resolves its actor several times. */
+const projectRoots = new Map();
+function projectRoot() {
+  const cwd = process.cwd();
+  if (!projectRoots.has(cwd)) projectRoots.set(cwd, require('./local-artifact-paths.js').flowAgentsArtifactRoot(cwd));
+  return projectRoots.get(cwd);
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** The latest claim on `slug`, when this very session made it under this computer's name. */
+function olderClaim(artifactRoot, slug, older) {
+  if (typeof slug !== 'string' || !slug) return null;
+  const record = readJson(path.join(artifactRoot, 'assignment', `${sanitizeSegment(slug)}.json`));
+  const actor = record && record.actor;
+  return actor && actor.runtime === older.runtime && actor.session_id === older.session_id && actor.host === older.host
+    ? record
+    : null;
+}
+
+/**
+ * A run is bound for life to the actor that began it. A session that was at work when this
+ * version was installed holds its claim under this computer's name, so it keeps that identity
+ * while the claim is active, and can finish. Only the same session is recognised: runtime,
+ * session id and this computer's name must all match. A new claim gets `ACTOR_HOST`.
+ *
+ * @returns {object|null} the older actor struct to go on with
+ */
+function olderActor(struct, key, env) {
+  const older = { ...struct, host: os.hostname() };
+  if (olderSessions.has(sessionOf(older))) return older;
+  try {
+    const pointers = require('./current-pointer.js');
+    const olderKey = key || serializeActor(older);
+    const roots = [projectRoot()];
+    // A hook may run outside the project; this file says where the session's work is.
+    const located = readJson(pointers.perActorCurrentFile(require('./hook-workflow-scope.js').locatorRoot(env), olderKey));
+    if (located && typeof located.artifact_root === 'string') roots.unshift(located.artifact_root);
+    for (const root of new Set(roots)) {
+      const own = pointers.readOwnCurrentPointerRecord(root, olderKey).payload;
+      const claim = own && olderClaim(root, own.artifact_dir, older);
+      if (claim && claim.status === 'claimed') {
+        olderSessions.add(sessionOf(older));
+        return older;
+      }
+    }
+  } catch {
+    /* No older claim can be read, so there is none to go on with. */
+  }
+  return null;
+}
+
+const keepOlder = (struct, env, key) => olderActor(struct, key, env) || struct;
+
+/**
+ * Before work on `slug` is started again: a run this session began under its older identity, and
+ * released since, is continued under it. Other work gets the new one.
+ */
+function continueOlderRun(artifactRoot, slug, env = process.env) {
+  const { actorStruct } = resolveActorIdentity(env);
+  if (!actorStruct || actorStruct.runtime === 'explicit-override') return;
+  const older = { ...actorStruct, host: os.hostname() };
+  if (!olderClaim(artifactRoot, slug, older)) return;
+  const state = readJson(path.join(artifactRoot, sanitizeSegment(slug), 'state.json'));
+  const agent = state && state.run_correlation && state.run_correlation.identities && state.run_correlation.identities.agent;
+  if (agent && agent.value === serializeActor(older)) olderSessions.add(sessionOf(older));
+}
 
 /** Candidate env var names for each runtime's native session id. */
 const RUNTIME_SESSION_ID_VARS = {
@@ -219,7 +308,8 @@ function ancestorActorSeed() {
         ? getLinuxAncestorStartTimeMs(ppid)
         : getBsdAncestorStartTimeMs(ppid);
 
-    const seedInput = startTimeMs ? `${ppid}:${startTimeMs}` : `pid-only:${ppid}`;
+    // A process id alone repeats on every computer, so that one also hashes in the computer's name.
+    const seedInput = startTimeMs ? `${ppid}:${startTimeMs}` : `pid-only:${os.hostname()}:${ppid}`;
     return crypto.createHash('sha1').update(seedInput).digest('hex').slice(0, 12);
   } catch {
     return '';
@@ -345,7 +435,7 @@ function serializeActor(actor) {
  *      literal `"unknown"` override is honored as-is (it sanitizes to
  *      itself) — only a value that strips to empty is rejected.
  *   2. Runtime-native session id (via runtimeSessionId), serialized with
- *      detectRuntime() and os.hostname().
+ *      detectRuntime() and ACTOR_HOST.
  *   3. Process-ancestry fallback (via ancestorActorSeed), serialized the
  *      same way.
  *
@@ -412,7 +502,7 @@ function resolveActorIdentity(env = process.env) {
         source: 'explicit-override',
         // Explicit overrides deliberately retain their historical flat canonical key. The struct
         // exists for durable descriptive records, but serializeActor(actorStruct) is not the key.
-        actorStruct: { runtime: 'explicit-override', session_id: actor, host: os.hostname() },
+        actorStruct: keepOlder({ runtime: 'explicit-override', session_id: actor, host: ACTOR_HOST }, env, actor),
       };
     }
   }
@@ -423,7 +513,7 @@ function resolveActorIdentity(env = process.env) {
     const sessionId = nativeSession.variable === 'CODEX_THREAD_ID'
       ? codexThreadToken(nativeSession.value)
       : nativeSession.value;
-    const actorStruct = { runtime, session_id: sessionId, host: os.hostname() };
+    const actorStruct = keepOlder({ runtime, session_id: sessionId, host: ACTOR_HOST }, env);
     const actor = serializeActor(actorStruct);
     return { actor, source: `runtime-session-id:${runtime}`, actorStruct };
   }
@@ -436,14 +526,14 @@ function resolveActorIdentity(env = process.env) {
   // verify-hold gate to advisory for. A stable CI identity lets that gate ENFORCE instead.
   const ci = detectCiActor(env);
   if (ci && ci.session_id) {
-    const actorStruct = { runtime: ci.runtime, session_id: ci.session_id, host: os.hostname() };
+    const actorStruct = keepOlder({ runtime: ci.runtime, session_id: ci.session_id, host: ACTOR_HOST }, env);
     const actor = serializeActor(actorStruct);
     return { actor, source: `ci-runtime:${ci.runtime}`, actorStruct };
   }
 
   const seed = ancestorActorSeed();
   if (seed) {
-    const actorStruct = { runtime: 'process-ancestry', session_id: `anc-${seed}`, host: os.hostname() };
+    const actorStruct = keepOlder({ runtime: 'process-ancestry', session_id: `anc-${seed}`, host: ACTOR_HOST }, env);
     const actor = serializeActor(actorStruct);
     return { actor, source: 'process-ancestry', actorStruct };
   }
@@ -471,6 +561,8 @@ function isUnresolvedActor(actor) {
 }
 
 module.exports = {
+  ACTOR_HOST,
+  continueOlderRun,
   detectRuntime,
   runtimeSessionId,
   detectCiActor,

@@ -1116,12 +1116,14 @@ underlying design rationale.
 Liveness claims/heartbeats/releases are attributed to a runtime-agnostic **actor struct**
 `{runtime, session_id, host, human?}`, serialized (via `serializeActor()` in the shared
 `scripts/hooks/lib/actor-identity.js` resolver — same sharing pattern as `liveness-read.js`
-above) into a single string safe for the existing `${subjectId}::${actor}` grouping key. The
-serialized actor string embeds this machine's `os.hostname()` — so `liveness/events.jsonl` (and
-therefore `.kontourai/flow-agents/` as a whole) can indirectly reveal hostnames of every host
-that has claimed work in this repo; `.kontourai/` must stay gitignored (it already is, by
-default) and must never be force-added (`git add -f`) or bundled into a shareable support
-bundle without first reviewing it for this kind of incidental host-identifying information. Both
+above) into a single string safe for the existing `${subjectId}::${actor}` grouping key. `host` is the
+fixed word `this-host`, never the computer's name: a claim names the work and the session doing
+it. Records written by an earlier version carry the computer's name there. They stay readable, and
+one left by a session that has ended goes stale and can be taken over as usual. A session that was
+at work during the update keeps the identity its run was begun with, so it can finish; only the same
+session on the same computer is recognised, and its next work gets the fixed word. `.kontourai/` still
+holds session ids and local paths, so keep it ignored: `init` and the first claim in a project
+write `.kontourai/.gitignore` when there is none, and never overwrite one. Both
 `workflow-sidecar`'s `liveness` command and `workflow-steering.js`'s SessionStart advisory
 consume the same `resolveActor()` function, so a session's own claim/heartbeat events are
 never mistaken for "another agent."

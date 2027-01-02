@@ -22,6 +22,7 @@ import { assertTrustedGitAncestor, execTrustedGitSync, isExactLowercaseCommitSha
 import { runObservedCommand } from "./lib/observed-command.js";
 import { bindHolderRuntimeSession, holderBindingRecovery, type HolderSessionBinding } from "./lib/holder-session-binding.js";
 import { appendWriterObservedCommands, WRITER_OBSERVATION_SOURCE } from "./cli/workflow-sidecar.js";
+import { isSameSessionRef } from "./lib/reviewer-assurance.js";
 
 type AnyObj = Record<string, any>;
 
@@ -568,7 +569,7 @@ export function isHostRuntimeSessionSource(source: unknown): boolean {
 function critiqueStanding(critique: AnyObj, heldRefs: string[]): string | null {
   const assurance = critique.metadata?.reviewer_assurance;
   const reviewer = assurance?.reviewer?.session_ref;
-  if (typeof reviewer === "string" && heldRefs.includes(reviewer)) return "its reviewer session has held this assignment, so it is self-review";
+  if (typeof reviewer === "string" && heldRefs.some((ref) => isSameSessionRef(ref, reviewer))) return "its reviewer session has held this assignment, so it is self-review";
   const implementer = assurance?.implementer;
   if (!implementer || !isHostRuntimeSessionSource(implementer.resolved_by)) {
     return "it was recorded before the worker's host runtime session was bound to the assignment, so reviewer separation was undetermined";

@@ -1058,7 +1058,7 @@ async function changeBuilderFlowSessionLifecycle(
 
 function prepareAgentLifecycleChange(input: BuilderFlowAgentLifecycleInput, context: SessionContext): { sidecarSnapshot: SidecarSnapshot; actor: ActorStruct; actorKey: string } {
   if (!input.reason.trim()) throw new BuilderBuildRunInputError("reason", "must be non-empty");
-  const resolved = resolveCurrentAssignmentActor();
+  const resolved = resolveCurrentAssignmentActor(context);
   const sidecarSnapshot = readSidecarSnapshot(context);
   const subject = workflowSubject(sidecarSnapshot.state);
   const assignment = readLocalAssignmentStatus(context.artifactRoot, context.slug).record;
@@ -1074,7 +1074,7 @@ function prepareAssignmentRelease(
   context: SessionContext,
 ): { sidecarSnapshot: SidecarSnapshot; actor: ActorStruct; actorKey: string; alreadyReleased: boolean } {
   if (!input.reason.trim()) throw new BuilderBuildRunInputError("reason", "must be non-empty");
-  const resolved = resolveCurrentAssignmentActor();
+  const resolved = resolveCurrentAssignmentActor(context);
   const sidecarSnapshot = readSidecarSnapshot(context);
   const subject = workflowSubject(sidecarSnapshot.state);
   const assignment = readLocalRecord(context.artifactRoot, context.slug);
@@ -1105,7 +1105,7 @@ function resolveBuilderCorrelationActor(
   context: SessionContext,
   subject: string,
 ): { actor: ActorStruct; actorKey: string } {
-  const resolved = resolveCurrentAssignmentActor();
+  const resolved = resolveCurrentAssignmentActor(context);
   const assignment = readLocalAssignmentStatus(context.artifactRoot, context.slug).record;
   if (!assignment || assignment.status !== "claimed") {
     throw new BuilderBuildRunInputError("assignment", "must be actively held by the current workflow actor");

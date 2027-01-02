@@ -260,7 +260,7 @@ returns a unique `binding_id`. The host retains that value and passes it as
 retire a newer binding of the same actor and task.
 
 When a continuing host can no longer reproduce the assignment actor struct
-(for example, its desktop host label differs from the CLI hostname), it may
+(for example, it supplies its own `host` id and the CLI derives `this-host`), it may
 bind the **pair** of `actorKey` and exact assignment `actor` struct with a
 bounded `expiresAt`. This pointer is routing metadata only. It never contains
 signed authority and neither it nor a caller-controlled `FLOW_AGENTS_ACTOR`
