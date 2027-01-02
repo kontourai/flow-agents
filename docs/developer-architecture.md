@@ -6,7 +6,7 @@ title: Developer Architecture
 
 This guide is the local starting point for Flow Agents maintainers who need to understand how this repository coordinates with Flow, Surface, Veritas, and Builder Kit. It describes the architecture from the Flow Agents side only; product-specific runtime details remain in their owning products.
 
-**Package identity:** This source guide accompanies `@kontourai/flow-agents` version `11.5.0`, as declared in [`package.json`](../package.json). <!-- x-release-please-version -->
+**Package identity:** This source guide accompanies `@kontourai/flow-agents` version `11.5.1`, as declared in [`package.json`](../package.json). <!-- x-release-please-version -->
 
 Release Please updates this binding alongside package metadata through the
 `extra-files` entry in [`release-please-config.json`](../release-please-config.json).
@@ -334,7 +334,8 @@ controller explicitly adopts renewed authority. These additive modules preserve
 existing v2 entrypoints. The rounds controller composes
 Flow-owned scheduling rather than maintaining another ready-frontier model.
 
-The package and privileged lifecycle coordinator both pin Flow 6.0.0. The
+The package and privileged lifecycle coordinator both pin Flow 6.0.1. On Windows,
+Flow briefly retries the rename when a run ticket is busy. The
 coordinator's separate staged closure retains its complete npm lockfile and
 whole-closure digest; changing the package dependency alone cannot authorize a
 new reducer. A pin migration verifies the published release commit and reducer

@@ -1,6 +1,6 @@
 {
   "name": "@kontourai/flow-agents",
-  "version": "11.5.0",
+  "version": "11.5.1",
   "description": "Flow Agents keeps coding agents on track with evidence-backed workflows — a Kontour product that applies Flow and Veritas process discipline as a portable layer inside the agent tools you already use: Claude Code, Codex, Kiro, opencode, and pi — with framework adapters (AWS Strands preview) on the same policy-engine contract.",
   "keywords": [
     "agents",
@@ -462,7 +462,7 @@
     "@kontourai/datum": "0.8.1",
     "@kontourai/dispatch": "0.8.1",
     "@kontourai/ferry": "0.8.0",
-    "@kontourai/flow": "6.0.0",
+    "@kontourai/flow": "6.0.1",
     "@kontourai/relay": "0.8.0",
     "@kontourai/surface": "6.3.0",
     "@kontourai/surface-knowledge": "npm:@kontourai/surface@6.3.0",
