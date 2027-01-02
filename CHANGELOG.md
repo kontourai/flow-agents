@@ -1,5 +1,12 @@
 # Changelog
 
+## [11.5.2](https://github.com/kontourai/flow-agents/compare/v11.5.1...v11.5.2) (2027-01-02)
+
+
+### Fixes
+
+* **claims:** name the work, not the computer ([#1683](https://github.com/kontourai/flow-agents/issues/1683)) ([fbc7a27](https://github.com/kontourai/flow-agents/commit/fbc7a27ab4ad2f8fe36cb288ca45e43c063a986f))
+
 ## [11.5.1](https://github.com/kontourai/flow-agents/compare/v11.5.0...v11.5.1) (2026-12-28)
 
 
